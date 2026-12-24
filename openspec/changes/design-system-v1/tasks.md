@@ -24,7 +24,7 @@ Complexity: hard - design judgment across identity, tokens, documentation and Fi
 
 ## 4. Audit
 
-- [ ] 4.1 Review deliverables against the specs; verify `openspec validate design-system-v1 --strict` and `make openspec-validate` pass
+- [x] 4.1 Review deliverables against the specs; verify `openspec validate design-system-v1 --strict` and `make openspec-validate` pass
 - [x] 4.2 Record results and pending approvals in `docs/roadmap/current.md`
 
 ## Workflow follow-up
