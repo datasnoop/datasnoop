@@ -23,6 +23,6 @@ Complexity: hard - adds read authentication, network exposure defaults and runti
 
 ## 4. Integration
 
-- [ ] 4.1 Add `make e2e-test` to `make database-verify`, which `make quality` and CI run and which already discovers the database integration suites; verify `make quality` passes locally and in CI.
+- [x] 4.1 Add `make e2e-test` to `make database-verify`, which `make quality` and CI run and which already discovers the database integration suites; verify `make quality` passes locally and in CI.
 - [x] 4.2 Document running the server and querying it in `README.md`, and update `docs/contracts/otlp-grpc.md` and `docs/development/layout.md`; verify the documented commands run as written.
 - [x] 4.3 Update `docs/roadmap/current.md` with evidence and the remaining gaps; verify `openspec validate investigate-errors-through-api --strict` and `make quality build integration-test` pass.
