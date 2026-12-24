@@ -31,7 +31,9 @@ Plan a vertical slice that lets an instrumented application send telemetry and l
 
 ## Next item
 
-Continue the apply workflow for `investigate-single-service-errors` with task 3.1, implementing authenticated OTLP/gRPC export services and separate liveness and readiness endpoints.
+Apply `establish-visual-identity`, starting with task 1.1 (visual directions), only after the owner asks for implementation.
+
+`investigate-single-service-errors` is paused at 8 of 41 tasks. When it resumes, the next item is task 3.1 (authenticated OTLP/gRPC export services and health endpoints). Its scope is expected to be reduced before then.
 
 ## Iteration log
 
@@ -154,3 +156,12 @@ Continue the apply workflow for `investigate-single-service-errors` with task 3.
 - Added explicit unit, contract, integration, race, fuzz-seed, frontend, system-smoke, formatting, architecture, and OpenSpec commands. Race execution reports its missing local C-compiler prerequisite; CI runs it on the supported Ubuntu runner. Fuzz and system commands report their expected pre-implementation state.
 - Evidence: `make quality`, `make build`, `make integration-test`, and `openspec validate investigate-single-service-errors --strict` passed, with the documented local race prerequisite result.
 - Next unit: task 3.1, authenticated OTLP/gRPC export services and independent health endpoints.
+
+### 2026-12-24 — Priority change to visual identity
+
+- The owner found the current result lacking in product substance and personality, and moved visual identity and a documented design system ahead of backend work.
+- Chose an expressive brand with calm, plain investigation screens.
+- Planned `establish-visual-identity`; no design or application code was produced.
+- Recorded AI assistance, MCP first, as an exploration opportunity.
+- Local `make quality` does not run on this machine: Go and the Lounge dependencies are not installed.
+- Next unit: change task 1.1.

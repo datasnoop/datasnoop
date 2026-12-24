@@ -97,3 +97,16 @@ Items in this document are valid but outside the current outcome. Their presence
 **Dependencies:** production benchmarks; stable query model; load profile that justifies additional operations.
 
 **Resumption trigger:** measured cost or performance limits rather than theoretical projections.
+
+## AI-assisted investigation
+
+**State:** `exploring`
+
+**Motivation:** make AI assistance a differentiator, so a developer can ask why an endpoint is failing and get an answer grounded in DataSnoop data. Explore an MCP server first, then decide on a built-in investigator.
+
+**Why not now:** there is no stored-telemetry query service to expose yet.
+
+**Dependencies:** investigation queries; redaction and explicit opt-in before telemetry reaches an external model; a model cost and API key policy for any built-in investigator.
+
+**Resumption trigger:** explore on paper before the investigation query services are designed, so they can serve both the Lounge and an assistant.
+
