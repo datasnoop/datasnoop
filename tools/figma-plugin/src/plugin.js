@@ -1,9 +1,19 @@
 // @ts-check
 // DataSnoop library builder. Plain ES2017: no optional chaining, no object spread.
-// build.js prepends `var TOKENS` and writes the result to code.js.
+// build.js prepends `var TOKENS` and `var LOGO` and writes the result to code.js.
 
 var MARK = 'datasnoop-ds';
-var PAGE_NAMES = ['01 · Foundations', '02 · Components', '03 · Patterns & Overview'];
+// Page keys are stable across layouts, so a file built with three pages keeps its page ids.
+var PAGES = [{ key: 'page:1', name: '01 · Design System' }, { key: 'page:2', name: '02 · Screens' }];
+// One entry per root frame, in the order of describe(): its page, and where it was before.
+var ROOTS = [
+  { label: 'Foundations', page: 0, was: 'page:0' },
+  { label: 'Components', page: 0 },
+  { label: 'Patterns', page: 0, was: 'page:2' },
+  { label: 'Home', page: 1 }
+];
+var OLD_PAGE = 'page:0'; // removed once nothing is left on it
+var PAGE_LIMIT = 3; // Figma Starter
 var COLLECTION_NAMES = {
   primitives: 'Primitives',
   light: 'Semantic · Light',
@@ -1367,6 +1377,33 @@ function buildMetricCard(s) {
   textProp(card, 'Source', 'Source', 'Application host');
 }
 
+var LOGO_WIDTH = 128;
+
+// The logo keeps its own color (USAGE.md). White has a token; black has none, so it stays literal.
+function logo(parent) {
+  var art = LOGO[current];
+  var scale = LOGO_WIDTH / art.width;
+  var v = F.createVector();
+  v.name = 'DataSnoop Wordmark';
+  v.vectorPaths = art.paths.map(function (p) {
+    var data = p.data.replace(/[0-9.]+/g, function (n) { return String(Math.round(Number(n) * scale * 1000) / 1000); });
+    return { windingRule: p.windingRule, data: data };
+  });
+  v.strokeCap = 'NONE';
+  var color = current === 'dark' ? P('color.base.white') : { literal: { r: art.color[0], g: art.color[1], b: art.color[2], a: 1 } };
+  fill(v, color);
+  parent.appendChild(v);
+  return v;
+}
+
+var NAV_ITEMS = ['Home', 'Incidents', 'Apps', 'Dashboards'];
+var NAV_FOOTER = ['Platform', 'Settings'];
+var SCREEN_HEIGHT = 900;
+
+function navItem(parent, label) {
+  labelledInstance(parent, 'Navigation/Nav Item', { State: label === 'Home' ? 'selected' : 'default' }, 'Item ' + label, label);
+}
+
 function buildNavigation(s) {
   var states = INTERACTIVE.slice(0, 4).concat('selected', 'disabled');
   ['Navigation/Tab', 'Navigation/Nav Item'].forEach(function (name) {
@@ -1413,9 +1450,20 @@ function buildNavigation(s) {
   variantSet(s, 'Navigation/Side Navigation', {}, function (c) {
     fill(c, V('nav.bg'));
     stroke(c, V('nav.border'));
-    ['Overview', 'Live View', 'Diagnostics', 'Settings'].forEach(function (label, index) {
-      labelledInstance(c, 'Navigation/Nav Item', { State: index === 0 ? 'selected' : 'default' }, 'Item ' + label, label);
-    });
+    padding(c, null, S('spacing.control'));
+    c.primaryAxisAlignItems = 'SPACE_BETWEEN';
+    var top = box(c, 'Primary', 'VERTICAL', S('spacing.control'));
+    var brand = box(top, 'Brand', 'VERTICAL');
+    padding(brand, S('spacing.group'), S('spacing.related'));
+    logo(brand);
+    var items = box(top, 'Items', 'VERTICAL');
+    NAV_ITEMS.forEach(function (label) { navItem(items, label); });
+    var footer = box(c, 'Footer', 'VERTICAL');
+    NAV_FOOTER.forEach(function (label) { navItem(footer, label); });
+    c.resize(rawValue(V('nav.width')).value, SCREEN_HEIGHT);
+    c.primaryAxisSizingMode = 'FIXED';
+    c.counterAxisSizingMode = 'FIXED';
+    num(c, 'width', V('nav.width'));
   }, 'VERTICAL');
 }
 
@@ -1429,10 +1477,209 @@ function buildComponents(root) {
   buildLogRow(data);
   buildMetricCard(data);
   buildNavigation(data);
+  buildHealth(section(root, 'Components/Health/Section', 'Health Overview'));
   root.appendChild(feedback); // keep Feedback last
 }
 
-// ---------------------------------------------------------------- 03 Patterns
+// ---------------------------------------------------------------- health overview
+
+// Sample data only. Each application stands for one state, so its row is that state's variant.
+var APP_STATES = {
+  failing: { label: 'Failing', shape: 'cross-square', tone: 'danger' },
+  degraded: { label: 'Degraded', shape: 'triangle', tone: 'warning' },
+  healthy: { label: 'Healthy', shape: 'check', tone: 'success' }
+};
+var METRIC_NAMES = ['Requests per second', 'Error rate', 'p95 duration'];
+var SAMPLE_APPS = {
+  failing: { name: 'checkout-api', servers: '3 servers', note: 'No gaps in the last hour',
+    metrics: [['42.3', 'down', '−12%'], ['4.8%', 'up', '+4.1 pt'], ['912 ms', 'up', '+610 ms']] },
+  degraded: { name: 'payments-worker', servers: '2 servers', note: 'No data 13:25 to 13:28',
+    metrics: [['18.1', 'up', '+3%'], ['0.9%', 'up', '+0.4 pt'], ['640 ms', 'up', '+380 ms']] },
+  healthy: { name: 'catalog-api', servers: '4 servers', note: 'No gaps in the last hour',
+    metrics: [['126.4', 'flat', 'No change'], ['0.1%', 'down', '−0.1 pt'], ['84 ms', 'flat', 'No change']] }
+};
+
+var MINUTES = 60;
+var PULSE_HEIGHT = 48;
+var BAR_WIDTH = 4;
+var BAR_GAP = 2;
+
+// One entry per minute: {height, state}, or null when nothing was received.
+function pulse(state) {
+  var list = [];
+  for (var i = 0; i < MINUTES; i++) {
+    var minute = { height: 10 + (i * 7) % 6, state: 'healthy' };
+    if (state === 'degraded' && i >= 38) minute = { height: 24 + (i * 5) % 8, state: 'degraded' };
+    if (state === 'degraded' && i >= 22 && i < 26) minute = null;
+    if (state === 'failing' && i >= 44) minute = { height: 24 + (i * 5) % 8, state: 'degraded' };
+    if (state === 'failing' && i >= 50) minute = { height: 38 + (i * 3) % 10, state: 'failing' };
+    list.push(minute);
+  }
+  return list;
+}
+
+// A status is always a shape and a word, in its own color.
+function statusLabel(parent, state, chars) {
+  var info = APP_STATES[state];
+  var color = S('color.status.' + info.tone + '.fg');
+  var line = row(parent, 'State ' + info.label, S('spacing.control'));
+  shape(line, info.shape, 'Shape', 12, 12, color);
+  text(line, 'State Label', chars || info.label, 'label', color);
+}
+
+function buildChangeIndicator(s) {
+  var samples = { up: '+12%', down: '−12%', flat: 'No change', unavailable: 'No earlier data' };
+  variantSet(s, 'Health/Change Indicator', { Direction: Object.keys(samples) }, function (c, p) {
+    c.counterAxisAlignItems = 'CENTER';
+    gap(c, S('spacing.tight'));
+    // Neutral on purpose: whether a change is bad depends on the number, and no threshold is known.
+    var color = S('color.text.secondary');
+    if (p.Direction === 'flat') shape(c, 'rectangle', 'Shape', 8, 2, color);
+    else if (p.Direction === 'unavailable') shape(c, 'clock', 'Shape', 12, 12, color);
+    else {
+      var arrow = shape(c, 'triangle', 'Shape', 8, 8, color);
+      arrow.rotation = p.Direction === 'down' ? 180 : 0;
+    }
+    text(c, 'Change', samples[p.Direction], 'code-small', color);
+  });
+}
+
+function buildPulseStrip(s) {
+  var colors = { healthy: 'color.meter.fill', degraded: 'color.status.warning.fg', failing: 'color.status.danger.fg' };
+  variantSet(s, 'Health/Pulse Strip', { State: Object.keys(APP_STATES) }, function (c, p) {
+    c.counterAxisAlignItems = 'MAX';
+    c.itemSpacing = BAR_GAP;
+    pulse(p.State).forEach(function (minute) {
+      var bar = shape(c, 'rectangle', minute ? 'Minute' : 'Gap', BAR_WIDTH, minute ? minute.height : PULSE_HEIGHT,
+        minute ? S(colors[minute.state]) : null);
+      if (!minute) bar.fills = [];
+    });
+    c.resize(MINUTES * (BAR_WIDTH + BAR_GAP) - BAR_GAP, PULSE_HEIGHT);
+    c.primaryAxisSizingMode = 'FIXED';
+    c.counterAxisSizingMode = 'FIXED';
+  });
+}
+
+function surface(node) {
+  padding(node, S('spacing.group'), S('spacing.group'));
+  fill(node, S('color.bg.surface'));
+  stroke(node, S('color.border.default'));
+  radius(node, S('corner.card'));
+}
+
+var HOME_WIDTH = 1168; // 1440 minus the side navigation and the two gutters
+
+function buildAppRow(s) {
+  variantSet(s, 'Health/App Row', { State: Object.keys(APP_STATES) }, function (c, p) {
+    var app = SAMPLE_APPS[p.State];
+    c.counterAxisAlignItems = 'CENTER';
+    gap(c, S('spacing.section'));
+    surface(c);
+    var identity = box(c, 'Identity', 'VERTICAL', S('spacing.tight'));
+    statusLabel(identity, p.State);
+    text(identity, 'App Name', app.name, 'heading');
+    text(identity, 'Servers', app.servers, 'code-small', S('color.text.secondary'));
+    fixWidth(identity, 232);
+    var numbers = box(c, 'Numbers', 'HORIZONTAL', S('spacing.group'));
+    METRIC_NAMES.forEach(function (name, index) {
+      var value = app.metrics[index];
+      var metric = box(numbers, 'Metric ' + name, 'VERTICAL', S('spacing.tight'));
+      text(metric, 'Metric Name', name, 'caption', S('color.text.secondary'));
+      text(metric, 'Metric Value', value[0], 'metric');
+      var change = instance(metric, 'Health/Change Indicator', { Direction: value[1] }, 'Change');
+      setText(change, 'Change', value[2]);
+      fixWidth(metric, 139);
+    });
+    var trend = box(c, 'Trend', 'VERTICAL', S('spacing.tight'));
+    text(trend, 'Trend Name', 'p95 duration per minute, last hour', 'caption', S('color.text.secondary'));
+    instance(trend, 'Health/Pulse Strip', { State: p.State }, 'Pulse Strip');
+    text(trend, 'Trend Note', app.note, 'caption', S('color.text.secondary'));
+    c.resize(HOME_WIDTH, c.height);
+    c.primaryAxisSizingMode = 'FIXED';
+    c.counterAxisSizingMode = 'AUTO';
+  });
+}
+
+function buildSummary(s) {
+  variantSet(s, 'Health/Summary', {}, function (c) {
+    c.counterAxisAlignItems = 'CENTER';
+    gap(c, S('spacing.region'));
+    surface(c);
+    var headline = box(c, 'Headline', 'VERTICAL', S('spacing.tight'));
+    text(headline, 'Headline Text', '1 application is failing', 'title');
+    text(headline, 'Headline Detail', '3 applications reporting', 'caption', S('color.text.secondary'));
+    fixWidth(headline, 480);
+    Object.keys(APP_STATES).forEach(function (state) {
+      var count = box(c, 'Count ' + APP_STATES[state].label, 'VERTICAL', S('spacing.tight'));
+      statusLabel(count, state);
+      text(count, 'Count Value', '1', 'metric');
+      fixWidth(count, 120);
+    });
+    c.resize(HOME_WIDTH, c.height);
+    c.primaryAxisSizingMode = 'FIXED';
+    c.counterAxisSizingMode = 'AUTO';
+  });
+}
+
+function buildHealth(s) {
+  buildChangeIndicator(s);
+  buildPulseStrip(s);
+  buildSummary(s);
+  buildAppRow(s);
+}
+
+// ---------------------------------------------------------------- screens
+
+var INCIDENTS = [
+  { tone: 'danger', title: 'checkout-api is failing',
+    message: 'Error rate is 4.8% since 13:53, mostly on POST /checkout.' },
+  { tone: 'warning', title: 'payments-worker is degraded',
+    message: 'p95 duration has been above 600 ms since 13:41.' }
+];
+
+function homeScreen(parent, theme) {
+  current = theme;
+  var screen = box(parent, 'Screens/Home/' + (theme === 'dark' ? 'Dark' : 'Light'), 'HORIZONTAL');
+  fill(screen, S('color.bg.canvas'));
+  instance(screen, 'Navigation/Side Navigation', {}, 'Side Navigation');
+
+  var content = box(screen, 'Content', 'VERTICAL', S('spacing.section'));
+  padding(content, S('spacing.section'), S('spacing.section'));
+  var header = box(content, 'Header', 'VERTICAL', S('spacing.tight'));
+  text(header, 'Page Title', 'Home', 'display');
+  text(header, 'Period', 'Last hour, 13:03 to 14:02, compared with the previous hour', 'caption',
+    S('color.text.secondary'));
+  text(header, 'Sample Label', 'Sample data, not live telemetry', 'label', S('color.text.secondary'));
+  instance(content, 'Health/Summary', {}, 'Health Summary');
+
+  var incidents = box(content, 'Open Incidents', 'VERTICAL', S('spacing.control'));
+  text(incidents, 'Incidents Title', 'Open incidents', 'heading');
+  INCIDENTS.forEach(function (incident) {
+    var banner = instance(incidents, 'Feedback/Banner', { Tone: incident.tone, State: 'default' },
+      'Incident ' + incident.tone);
+    setText(banner, 'Title', incident.title);
+    setText(banner, 'Message', incident.message);
+    setProps(banner, 'Feedback/Banner', { 'Show action': false });
+    banner.resize(HOME_WIDTH, banner.height);
+  });
+
+  var apps = box(content, 'Applications', 'VERTICAL', S('spacing.control'));
+  text(apps, 'Applications Title', 'Applications', 'heading');
+  Object.keys(APP_STATES).forEach(function (state) {
+    instance(apps, 'Health/App Row', { State: state }, 'App ' + SAMPLE_APPS[state].name);
+  });
+
+  screen.resize(1440, SCREEN_HEIGHT);
+  screen.primaryAxisSizingMode = 'FIXED';
+  screen.counterAxisSizingMode = 'AUTO';
+  current = THEME;
+}
+
+function buildScreens(root) {
+  THEMES.forEach(function (theme) { homeScreen(root, theme); });
+}
+
+// ---------------------------------------------------------------- patterns
 
 function panel(parent, name, direction, spacing) {
   var p = box(parent, name, direction, spacing || S('spacing.related'));
@@ -1532,5 +1779,7 @@ function describe() {
   buildComponents(components);
   var patterns = pageRoot('Patterns/Page/Root', THEME);
   buildPatterns(patterns);
-  return [foundations, components, patterns];
+  var screens = box(null, 'Screens/Page/Root', 'VERTICAL', S('spacing.region', THEME));
+  buildScreens(screens);
+  return [foundations, components, patterns, screens];
 }

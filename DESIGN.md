@@ -249,6 +249,10 @@ State columns: **De** default, **Ho** hover, **Fo** focus, **Ac** active, **Di**
 | Empty state | yes | - | yes (action) | - | - | - | yes | - |
 | Skeleton | yes | - | - | - | - | - | - | yes |
 | Error state | yes | - | yes (action) | - | - | yes | - | yes (retry) |
+| Health summary | yes | - | - | - | - | - | - | - |
+| App health row | yes | - | - | - | - | - | - | - |
+| Pulse strip | yes | - | - | - | - | - | - | - |
+| Change indicator | yes | - | - | - | - | - | yes | - |
 
 Props are TypeScript shapes to implement; they are not existing code.
 
@@ -386,7 +390,8 @@ Props are TypeScript shapes to implement; they are not existing code.
 
 ### Tabs and navigation
 
-- **Anatomy:** side navigation items (Overview, Live View, Diagnostics, Settings); tabs within a detail page.
+- **Anatomy:** side navigation with the logo, the items Home, Incidents, Apps and Dashboards, and Platform and
+  Settings at the bottom; tabs within a detail page.
 - **Variants:** side navigation 224 px, horizontal tabs 40 px high.
 - **Props:** `items`, `current`, `onSelect`, `disabled`.
 - **States:** current uses a `color.accent.on-selected` label, the selected background (navigation only) and a
@@ -422,7 +427,50 @@ Props are TypeScript shapes to implement; they are not existing code.
 - **Props:** `title`, `message`, `detail`, `onRetry`, `retrying`.
 - **Rules:** say what failed and what to do. Never show secrets or tokens. Distinct from empty.
 
+### Health summary
+
+- **Anatomy:** card with a one-sentence headline, the number of applications reporting, and one count each for
+  Failing, Degraded and Healthy (shape, label, value in `text.metric`).
+- **Props:** `headline`, `reporting`, `failing`, `degraded`, `healthy`.
+- **Rules:** the headline names the worst state present. Counts keep the same order. Never count an application
+  that sent nothing as healthy.
+
+### App health row
+
+- **Anatomy:** one full-width card per application: state (shape and label), name and server count; requests per
+  second, error rate and p95 duration in `text.metric`, each with a change indicator; a pulse strip with its
+  name and a note about gaps.
+- **Variants:** Failing (square with cross, `color.status.danger.fg`), Degraded (triangle,
+  `color.status.warning.fg`), Healthy (check, `color.status.success.fg`).
+- **Props:** `name`, `servers`, `state`, `metrics`, `changes`, `minutes`.
+- **Rules:** rows stack so numbers align for comparison; do not replace them with a grid of equal cards. Failing
+  first, then degraded, then healthy.
+
+### Pulse strip
+
+- **Anatomy:** one 4 px bar per minute of the last hour, 2 px apart, 48 px high at most, aligned to the bottom.
+- **Color:** healthy minutes use `color.meter.fill`, degraded `color.status.warning.fg`, failing
+  `color.status.danger.fg`.
+- **Props:** `minutes: ({ value, state } | null)[]`.
+- **Rules:** height is the measured value and the strip says which one. A missing minute is an empty gap, never a
+  zero-height or healthy bar, and is also stated in text. Higher bars in worse periods must remain readable
+  without color. No gradients, glows or animation.
+
+### Change indicator
+
+- **Anatomy:** shape and text in `text.code-small`, both `color.text.secondary`.
+- **Variants:** up (triangle pointing up), down (triangle pointing down), flat (dash, "No change"), unavailable
+  (clock, "No earlier data").
+- **Props:** `direction`, `value?`.
+- **Rules:** always state the signed value and the period compared. Stay neutral: whether a rise is good depends
+  on the number, and there is no threshold to judge it by.
+
 ## Patterns
+
+### Home
+
+Title, the period compared and, for mock data, a sample-data label. Then the health summary, open incidents as
+banners, and one app health row per application. It answers "is anything wrong right now?" before any detail.
 
 ### Filter bar
 

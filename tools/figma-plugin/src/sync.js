@@ -23,7 +23,7 @@ function newRun(found, options, dry) {
     made: readJson(figma.root, MADE, {}), writes: 0, created: [], renamed: [], pending: [],
     lists: { add: {}, update: {}, keep: {}, conflict: {}, deleted: {}, deprecated: {} }, seen: {},
     vars: { primitives: {}, light: {}, dark: {}, component: {} },
-    textStyles: {}, effectStyles: {}, index: {}, components: new Map(), containers: new Map()
+    textStyles: {}, effectStyles: {}, index: {}, components: new Map(), containers: new Map(), moved: new Set()
   };
 }
 
@@ -283,12 +283,14 @@ async function preflight() {
   var variables = await figma.variables.getLocalVariablesAsync();
   var textList = await figma.getLocalTextStylesAsync();
   var effectList = await figma.getLocalEffectStylesAsync();
-  var found = { pages: [null, null, null], spare: [], collections: {}, variables: {}, styles: {}, update: false };
+  var found = { pages: PAGES.map(function () { return null; }), byKey: {}, spare: [], collections: {}, variables: {}, styles: {}, update: false };
   var made = readJson(figma.root, MADE, {});
 
   pages.forEach(function (page) {
     var key = owned(page);
-    if (key && key.indexOf('page:') === 0) found.pages[Number(key.slice(5))] = page;
+    if (!key || key.indexOf('page:') !== 0) return;
+    found.byKey[key] = page;
+    PAGES.forEach(function (spec, index) { if (spec.key === key) found.pages[index] = page; });
   });
   function collect(into) {
     return function (object) {
@@ -300,7 +302,7 @@ async function preflight() {
   variables.forEach(collect(found.variables));
   textList.forEach(collect(found.styles));
   effectList.forEach(collect(found.styles));
-  found.update = found.pages.some(Boolean) || Object.keys(found.collections).length > 0 || Object.keys(made).length > 0;
+  found.update = Object.keys(found.byKey).length > 0 || Object.keys(found.collections).length > 0 || Object.keys(made).length > 0;
 
   if (!found.update) {
     pages.forEach(function (page) {
@@ -309,18 +311,18 @@ async function preflight() {
           'Nothing was changed. Run the plugin in a new empty file.');
       }
     });
-    if (pages.length > PAGE_NAMES.length) {
-      throw stop('This file has ' + pages.length + ' pages; the library needs exactly 3. ' +
+    if (pages.length > PAGE_LIMIT) {
+      throw stop('This file has ' + pages.length + ' pages; the library needs at most ' + PAGE_LIMIT + '. ' +
         'Nothing was changed. Run the plugin in a new empty file.');
     }
   }
   pages.forEach(function (page) {
-    if (found.pages.indexOf(page) < 0 && !page.isPageDivider && !page.children.length) found.spare.push(page);
+    if (!found.byKey[owned(page)] && !page.isPageDivider && !page.children.length) found.spare.push(page);
   });
   // Empty pages that already carry a target name are matched first.
-  PAGE_NAMES.forEach(function (name, index) {
+  PAGES.forEach(function (spec, index) {
     found.spare.forEach(function (page, at) {
-      if (!found.pages[index] && !made['page:' + index] && page.name === name) {
+      if (!found.pages[index] && !made[spec.key] && page.name === spec.name) {
         found.pages[index] = found.spare.splice(at, 1)[0];
       }
     });
@@ -378,23 +380,24 @@ async function loadFonts() {
 
 async function ensurePages(found) {
   var pages = [];
-  for (var i = 0; i < PAGE_NAMES.length; i++) {
-    var id = 'page:' + i;
+  for (var i = 0; i < PAGES.length; i++) {
+    var id = PAGES[i].key;
+    var name = PAGES[i].name;
     var page = found.pages[i];
     var fresh = false;
     if (!page && deletedByUser(id)) {
-      note('deleted', 'page ' + PAGE_NAMES[i]);
+      note('deleted', 'page ' + name);
       pages.push(null);
       continue;
     }
     if (!page) {
       fresh = true;
-      note('add', 'page ' + PAGE_NAMES[i]);
+      note('add', 'page ' + name);
       page = found.spare.shift();
       if (page) run.renamed.push({ page: page, name: page.name, mark: page.getPluginData(MARK) });
       else if (run.dry) {
-        if (figma.root.children.length + pages.filter(function (p) { return p === 'new'; }).length >= PAGE_NAMES.length) {
-          throw stop('There is no room for page "' + PAGE_NAMES[i] + '" (3-page limit). Nothing was changed.');
+        if (figma.root.children.length + pages.filter(function (p) { return p === 'new'; }).length >= PAGE_LIMIT) {
+          throw stop('There is no room for page "' + name + '" (' + PAGE_LIMIT + '-page limit). Nothing was changed.');
         }
         run.writes++;
         pages.push('new');
@@ -403,7 +406,7 @@ async function ensurePages(found) {
         try {
           page = act(function () { return figma.createPage(); });
         } catch (e) {
-          throw stop('Figma refused to create page "' + PAGE_NAMES[i] + '" (page limit?): ' + e.message);
+          throw stop('Figma refused to create page "' + name + '" (page limit?): ' + e.message);
         }
         run.created.push(page);
         await page.loadAsync();
@@ -411,7 +414,7 @@ async function ensurePages(found) {
     }
     stamp(page, id);
     remember(id);
-    await merge(page, [plainField(page, 'name', PAGE_NAMES[i])], fresh, 'page ' + PAGE_NAMES[i]);
+    await merge(page, [plainField(page, 'name', name)], fresh, 'page ' + name);
     pages.push(page);
   }
   if (!run.update && !run.dry) {
@@ -610,18 +613,22 @@ function simpleBound(node, spec, name, raw, fresh) {
   return boundField(node, spec, name, raw, fresh, function (value) { node[name] = value; });
 }
 
+function paintColor(ref_) {
+  return ref_.literal || rgba(rawValue(ref_));
+}
+
 function paintField(node, name, refs, fresh) {
-  var variables = refs.map(realVariable);
-  if (!fresh && variables.some(function (v) { return !v; })) return null;
+  var variables = refs.map(function (ref_) { return ref_.literal ? null : realVariable(ref_); });
+  if (!fresh && refs.some(function (ref_, i) { return !ref_.literal && !variables[i]; })) return null;
   return {
     n: name,
     s: refs.map(function (ref_, i) {
-      var c = rgba(rawValue(ref_));
+      var c = paintColor(ref_);
       return variables[i] ? { v: variables[i].id } : { t: 'SOLID', c: { r: c.r, g: c.g, b: c.b }, o: c.a };
     }),
     w: function () {
       node[name] = refs.map(function (ref_, i) {
-        var c = rgba(rawValue(ref_));
+        var c = paintColor(ref_);
         /** @type {SolidPaint} */
         var solid = { type: 'SOLID', color: { r: c.r, g: c.g, b: c.b }, opacity: c.a };
         return variables[i] ? figma.variables.setBoundVariableForPaint(solid, 'color', variables[i]) : solid;
@@ -1168,17 +1175,28 @@ function ensureContainers(node, spec, fresh) {
   });
 }
 
-function findRoot(page, index) {
-  return page.children.filter(function (n) { return owned(n) === 'root:' + index; })[0] || null;
+function findRoot(page, key) {
+  return page.children.filter(function (n) { return owned(n) === key; })[0] || null;
 }
 
-function preparePage(page, spec, index) {
+// Finds or creates a root frame. One that still sits on its former page is moved, whole.
+function preparePage(found, pages, spec, index) {
+  var page = pages[ROOTS[index].page];
   if (!page || page === 'new') return { root: null, fresh: false, skip: !page };
-  var root = findRoot(page, index);
+  var key = 'root:' + index;
+  var label = ROOTS[index].label;
+  var former = found.byKey[ROOTS[index].was];
+  var root = findRoot(page, key) || (former ? findRoot(former, key) : null);
   var fresh = false;
-  if (!root && deletedByUser('root:' + index)) {
-    note('deleted', PAGE_NAMES[index] + ' › ' + spec.name);
+  if (!root && deletedByUser(key)) {
+    note('deleted', label + ' › ' + spec.name);
     return { root: null, fresh: false, skip: true };
+  }
+  if (root && root.parent !== page) {
+    var moving = root;
+    note('update', label, 'moved to ' + PAGES[ROOTS[index].page].name);
+    run.moved.add(moving);
+    act(function () { page.appendChild(moving); });
   }
   if (!root) {
     fresh = true;
@@ -1186,27 +1204,63 @@ function preparePage(page, spec, index) {
     if (root) {
       var created = root;
       act(function () { page.appendChild(created); });
-      stamp(root, 'root:' + index);
+      stamp(root, key);
     }
   }
-  remember('root:' + index);
+  remember(key);
   ensureContainers(root, spec, fresh);
   return { root: root, fresh: fresh, skip: false };
 }
 
-async function syncPage(page, state, spec, index) {
+async function syncPage(state, spec, index) {
   if (state.skip) return;
-  var label = PAGE_NAMES[index];
+  var label = ROOTS[index].label;
   if (!state.root) return void note('add', label + ' › content');
   await syncTree(state.root, spec, state.fresh, label);
-  if (run.update) {
+}
+
+function apart(a, b) {
+  return a.x >= b.x + b.width || a.x + a.width <= b.x || a.y >= b.y + b.height || a.y + a.height <= b.y;
+}
+
+// Root frames of one page sit side by side. A root moves only when it overlaps an earlier one,
+// or, when it has just arrived, one of the user's layers.
+function arrange(page, states) {
+  if (!page || page === 'new') return;
+  var others = page.children.filter(function (n) { return !owned(n); });
+  var placed = [];
+  states.forEach(function (state) {
     var root = state.root;
-    page.children.forEach(function (n) {
-      if (n === root || owned(n)) return;
-      var apart = n.x >= root.x + root.width || n.x + n.width <= root.x || n.y >= root.y + root.height || n.y + n.height <= root.y;
-      if (!apart) note('keep', 'your layer "' + n.name + '" on ' + label, 'overlaps the library; move it');
-    });
-  }
+    if (!root || root.parent !== page) return;
+    var obstacles = state.fresh || run.moved.has(root) ? placed.concat(others) : placed;
+    if (obstacles.some(function (o) { return !apart(root, o); })) {
+      var right = Math.max.apply(null, placed.concat(others).map(function (o) { return o.x + o.width; }));
+      note('update', 'section ' + root.name, 'moved to avoid an overlap');
+      act(function () {
+        root.x = right + 100;
+        root.y = placed.length ? placed[0].y : 0;
+      });
+    }
+    placed.push(root);
+  });
+  if (!run.update) return;
+  others.forEach(function (n) {
+    if (!placed.every(function (root) { return apart(n, root); })) {
+      note('keep', 'your layer "' + n.name + '" on ' + page.name, 'overlaps the library; move it');
+    }
+  });
+}
+
+// The former foundations page goes only when nothing is left on it.
+async function removeOldPage(found, pages) {
+  var page = found.byKey[OLD_PAGE];
+  if (!page) return;
+  var left = page.children.filter(function (n) { return !run.moved.has(n); });
+  if (left.length) return void note('keep', 'page ' + page.name, 'holds content, so it stays');
+  note('update', 'page ' + page.name, 'empty page removed');
+  var next = pages[0] || pages[1];
+  if (!run.dry && figma.currentPage === page && next) await figma.setCurrentPageAsync(next);
+  act(function () { page.remove(); });
 }
 
 function deprecateMissingComponents(specs) {
@@ -1263,9 +1317,9 @@ async function reconcile(specs, options, dry) {
   indexComponents(figma.root.children);
   await syncVariables(found);
   await syncStyles(found);
-  // Components before anything else: patterns hold instances of them.
+  // Components before anything else: patterns and screens hold instances of them.
   var states = [];
-  states[1] = preparePage(pages[1], specs[1], 1);
+  states[1] = preparePage(found, pages, specs[1], 1);
   await syncComponents(specs[1], !dry && options.batch ? BATCH : Infinity);
   if (run.partial) {
     // Pages and deprecations need every component, so they wait for the last batch.
@@ -1273,11 +1327,16 @@ async function reconcile(specs, options, dry) {
     return run;
   }
   await progress(1, 1, 'pages');
-  await syncPage(pages[1], states[1], specs[1], 1);
-  for (var i = 0; i < 3; i += 2) {
-    states[i] = preparePage(pages[i], specs[i], i);
-    await syncPage(pages[i], states[i], specs[i], i);
+  await syncPage(states[1], specs[1], 1);
+  var rest = [0, 2, 3];
+  for (var i = 0; i < rest.length; i++) {
+    var index = rest[i];
+    states[index] = preparePage(found, pages, specs[index], index);
+    await syncPage(states[index], specs[index], index);
   }
+  arrange(pages[0], [states[1], states[0], states[2]]);
+  arrange(pages[1], [states[3]]);
+  await removeOldPage(found, pages);
   deprecateMissingComponents(specs);
   writeJson(figma.root, MADE, run.made);
   if (!dry && pages[0]) await figma.setCurrentPageAsync(pages[0]);
