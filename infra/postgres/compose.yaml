@@ -8,7 +8,8 @@ services:
     ports:
       - "54329:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U datasnoop -d datasnoop_test"]
+      # Probe over TCP: the temporary server used during initialization listens only on the Unix socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U datasnoop -d datasnoop_test"]
       interval: 2s
       timeout: 2s
       retries: 20
