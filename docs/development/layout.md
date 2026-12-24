@@ -54,3 +54,4 @@ detector. With `CI=true` it fails instead.
 removes it afterwards. It finds suites by their `*_integration_test.go` file
 name, gives each package a fresh database, and fails if any of their tests is
 skipped. `make integration-test` is the same target.
+<!-- CI selection trial -->
