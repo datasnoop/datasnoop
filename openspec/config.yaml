@@ -14,6 +14,9 @@ context: |
   including identifiers, package and module names, APIs, database schemas,
   variables, functions, types, comments, errors, logs, and tests. Agent-user
   interaction may use the user's preferred language.
+  Check command: `make quality`
+  Acceptance checks: apps/api/*_test.go, apps/api/internal/**/*_test.go, apps/api/testdata, scripts, Makefile
+  Delegate codebase searches during explore to the `explore` agent.
 
 rules:
   proposal:
@@ -32,6 +35,12 @@ rules:
     - Write every task and verification statement entirely in English.
     - Organize work as small verifiable increments with explicit validation.
     - Preserve an end-to-end vertical slice before optional breadth.
+    - >-
+      Put this line directly under the top of tasks.md: `Complexity: <simple|normal|hard> - <one-line reason>`.
+      simple: a small mechanical change in one or two files with an obvious check.
+      normal: an ordinary feature or fix.
+      hard: design judgment, many modules or concurrency. Anything touching authentication,
+      authorization, secrets or other security behavior, or migrating data, MUST be hard.
 
 operations:
   apply:
