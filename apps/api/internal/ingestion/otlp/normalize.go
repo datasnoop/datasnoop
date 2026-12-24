@@ -150,7 +150,7 @@ func normalizeSpan(resource telemetry.Resource, host telemetry.Host, span *trace
 	}
 	operation := telemetry.Operation{Resource: resource, Host: host, Correlation: telemetry.Correlation{TraceID: hex.EncodeToString(span.GetTraceId()), SpanID: hex.EncodeToString(span.GetSpanId()), ParentSpanID: hex.EncodeToString(span.GetParentSpanId())}, Route: values["http.route"], Method: values["http.request.method"], StatusCode: status, StartedAt: start, Duration: end.Sub(start), Attributes: attributes}
 	if err := operation.Validate(); err != nil {
-		return telemetry.Operation{}, classified{ReasonInvalidCorrelation, err}
+		return telemetry.Operation{}, classifyInvalid(err, ReasonInvalidCorrelation)
 	}
 	return operation, nil
 }
@@ -174,7 +174,7 @@ func normalizeLog(resource telemetry.Resource, host telemetry.Host, record *logs
 	}
 	logRecord := telemetry.Log{Resource: resource, Host: host, Correlation: telemetry.Correlation{TraceID: hex.EncodeToString(record.GetTraceId()), SpanID: hex.EncodeToString(record.GetSpanId())}, Timestamp: stamp, Severity: record.GetSeverityText(), Message: body.StringValue, Attributes: attributes}
 	if err := logRecord.Validate(); err != nil {
-		return telemetry.Log{}, classified{ReasonInvalidCorrelation, err}
+		return telemetry.Log{}, classifyInvalid(err, ReasonInvalidCorrelation)
 	}
 	return logRecord, nil
 }
@@ -204,7 +204,7 @@ func normalizeMeasurement(resource telemetry.Resource, host telemetry.Host, metr
 	}
 	measurement := telemetry.Metric{Resource: resource, Host: host, SourceRole: telemetry.SourceRoleMonitoredService, Timestamp: stamp, Name: metric.GetName(), Unit: metric.GetUnit(), Value: value, Attributes: attributes}
 	if err := measurement.Validate(); err != nil {
-		return telemetry.Metric{}, classified{ReasonInvalidResource, err}
+		return telemetry.Metric{}, classifyInvalid(err, ReasonInvalidResource)
 	}
 	return measurement, nil
 }
@@ -277,6 +277,13 @@ type classified struct {
 }
 
 func (error classified) Error() string { return error.err.Error() }
+
+func classifyInvalid(err error, fallback Reason) error {
+	if errors.Is(err, telemetry.ErrUnstorableText) {
+		return classified{ReasonInvalidAttribute, err}
+	}
+	return classified{fallback, err}
+}
 
 func reasonFor(err error) Reason {
 	var classifiedError classified

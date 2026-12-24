@@ -9,6 +9,10 @@ import (
 	"unicode/utf8"
 )
 
+// ErrUnstorableText marks text that can never be persisted, so sending it again
+// cannot succeed.
+var ErrUnstorableText = errors.New("text contains a NUL character")
+
 func (resource Resource) Validate() error {
 	if err := validateBoundedString("service name", resource.ServiceName, MaxAttributeKeyBytes); err != nil {
 		return err
@@ -29,7 +33,10 @@ func (host Host) Validate(required bool) error {
 		return errors.New("host ID or name is required")
 	}
 	if host.ID != "" {
-		return validateBoundedString("host ID", host.ID, MaxAttributeKeyBytes)
+		return errors.Join(
+			validateBoundedString("host ID", host.ID, MaxAttributeKeyBytes),
+			validateText("host name", host.Name),
+		)
 	}
 	return validateBoundedString("host name", host.Name, MaxAttributeKeyBytes)
 }
@@ -73,6 +80,7 @@ func (logRecord Log) Validate() error {
 		logRecord.Host.Validate(false),
 		logRecord.Correlation.Validate(false),
 		validateTimestamp(logRecord.Timestamp),
+		validateText("severity", logRecord.Severity),
 		validateBoundedString("message", logRecord.Message, MaxStringBytes),
 		validateAttributes(logRecord.Attributes),
 	)
@@ -114,11 +122,18 @@ func validateBoundedString(name, value string, maximum int) error {
 	if strings.TrimSpace(value) == "" {
 		return fmt.Errorf("%s is required", name)
 	}
+	if len(value) > maximum {
+		return fmt.Errorf("%s exceeds %d bytes", name, maximum)
+	}
+	return validateText(name, value)
+}
+
+func validateText(name, value string) error {
 	if !utf8.ValidString(value) {
 		return fmt.Errorf("%s must be valid UTF-8", name)
 	}
-	if len(value) > maximum {
-		return fmt.Errorf("%s exceeds %d bytes", name, maximum)
+	if strings.ContainsRune(value, 0) {
+		return fmt.Errorf("%s: %w", name, ErrUnstorableText)
 	}
 	return nil
 }

@@ -31,24 +31,34 @@ Plan a vertical slice that lets an instrumented application send telemetry and l
 
 ## Next item
 
-Propose a follow-up change that makes the single-service investigation work end to end, starting with a server program. `investigate-single-service-errors` is archived, but its parts are not connected and the known gaps below remain. The follow-up proposal decides which gaps are in scope.
+Finish `investigate-errors-through-api`: open its pull request and confirm that `make quality` passes in CI, which completes task 4.1. Everything else in the change is implemented and verified locally. Then the maintainer reviews and archives it.
+
+### Order of following work
+
+1. `investigate-errors-through-api` (implemented; CI run pending).
+2. The Go SDK sends logs and host measurements.
+3. The Lounge shows real data, live delivery and onboarding diagnostics.
+4. Hardening against bad input and load: the known gaps not covered above.
+
+Applying the visual identity to the Lounge, still with hard-coded data, runs in parallel as its own change.
 
 ### Known gaps
 
-- No server program wires ingestion, queries, live delivery, health and retention.
+- Live delivery exists but the server does not expose it.
 - The Go SDK exports no logs or host measurements, and the demo only prints JSON.
 - The Lounge shows hard-coded data.
-- GraphQL lacks occurrence, log and host context queries, and diagnostics report unavailable.
+- Platform diagnostics report counts but not the reasons for rejection.
 - Workload tasks 8.5 to 8.7 are checked off without system runs.
 - Retention never deletes operation identities.
-- Array or empty attributes reject whole records, and a NUL byte or a late timeout can cause endless retries or duplicates.
-- Average durations above about 2.1 seconds return null, and host measurements from different hosts are mixed.
+- Array or empty attributes reject whole records, and a late timeout can cause duplicates.
+- Resource attributes other than service, environment, host and source role are not stored. Storing them needs a schema change, because the unique index on `resources` limits their size.
+- Query pages use offsets, so telemetry that arrives inside the window while a client pages can repeat or hide items.
+- Queries and ingestion share one database connection pool.
 - The SDK memory measurement is process memory, the package does not build on Windows, the HTTP wrapper hides streaming and hijacking, and log groups are dropped.
-- A negative cursor panics.
-- No decision record covers who can read telemetry through the Lounge, GraphQL or live delivery.
+- No decision covers how browser users authenticate to the Lounge and live delivery (follow-up in ADR 0008).
 - The repository has no license.
 - The documented export deadline, message size limit, concurrency limit and retry delay are not enforced by the receiver.
-- Ingestion ignores span error status and log severity number, stores no record attributes, and can overwrite a host name with an empty value.
+- Ingestion ignores span error status and log severity number.
 
 ## Iteration log
 
@@ -437,3 +447,24 @@ Propose a follow-up change that makes the single-service investigation work end 
 - Draft trials against this branch, closed unmerged: documentation-only (#12, run 51666069819) ran no area job and passed; Lounge-only (#13, run 51666084708) ran only Lounge and passed; an unformatted Lounge file (#14, run 51666095627) failed Lounge and `CI result`.
 - Closure: merged as PR #10 (`08ce40a`), the push to `main` ran every job and passed in 101 s (run 51667756131), and the change was accepted and archived.
 - Next unit: the follow-up proposal under Next item.
+
+### 2026-12-24 — Server configuration and schema preparation
+
+- Recorded the shared query token decision in ADR 0008.
+- Added validated environment configuration for the server, and embedded migrations applied in one transaction under an advisory lock.
+- Task 1.3 stays open: the migration code is verified, but no server program calls it at startup yet.
+- Blocked: tasks 1.4 and 4.1 change `Makefile`, and task 2.1 removes the `averageDurationNs` field that `handler_test.go` queries. Both files are protected acceptance checks, so the maintainer must allow those edits.
+- Evidence: configuration unit tests passed; migration tests passed with the race detector against TimescaleDB 2.29.1 for empty, already migrated, untracked, concurrent and failing starts.
+- Next unit: task 1.4, after the maintainer decides on the protected files.
+
+### 2026-12-24 — Investigation through the query API
+
+- The maintainer updated the protected `Makefile` and `handler_test.go`, which resolved the blocker in the previous entry.
+- Added the server program `apps/api/cmd/datasnoop`: it prepares its schema, receives telemetry, answers queries, reports health, runs retention at startup and hourly, and shuts down gracefully.
+- HTTP reads require the query token. Queries cover endpoints, occurrences, one occurrence with attributes, correlated logs and per-host context, and ingestion outcome counts. Pages hold at most 100 items, and invalid input returns an error.
+- Ingestion stores record attributes, rejects NUL characters, and keeps known host names.
+- Added `scripts/verify-e2e.sh`, which builds the server and tests it under its own Compose project and a free port. The development database now listens only on the local machine.
+- Evidence: `make quality build integration-test` and `openspec validate investigate-errors-through-api --strict` passed locally; the end-to-end tests also passed with a race-instrumented server, and failed as expected when log attributes or retention authentication were deliberately removed; the `README.md` commands ran as written, and a request instrumented with the Go SDK appeared in the documented query.
+- Rebased onto the per-area CI: `make database-verify` now includes `make e2e-test`, so the CI database check runs it, and the script no longer repeats the database suites.
+- Open: task 4.1 also requires a CI run, which needs a push.
+- Next unit: the CI run, then the maintainer's review.

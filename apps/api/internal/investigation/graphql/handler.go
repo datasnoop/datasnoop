@@ -4,7 +4,6 @@ package graphql
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"time"
 
@@ -15,6 +14,16 @@ import (
 type endpointReader interface {
 	Endpoints(context.Context, string, string, time.Time, time.Time) ([]investigation.EndpointSummary, error)
 }
+
+// journeyReader reads bounded pages for the whole investigation journey.
+type journeyReader interface {
+	EndpointPage(context.Context, investigation.Selection, investigation.Page) ([]investigation.EndpointSummary, error)
+	OccurrencePage(ctx context.Context, selection investigation.Selection, route string, status int, page investigation.Page) ([]investigation.Occurrence, error)
+	Occurrence(ctx context.Context, selection investigation.Selection, traceID, spanID string) (*investigation.Occurrence, error)
+	LogPage(ctx context.Context, selection investigation.Selection, traceID, spanID, severity string, page investigation.Page) ([]investigation.LogEntry, error)
+	HostContextPage(ctx context.Context, service, environment, hostID string, at time.Time, window time.Duration, page investigation.Page) (string, []investigation.HostContext, error)
+}
+
 type Diagnostics struct {
 	RestartID                              string
 	Accepted, Rejected, Throttled, Dropped uint64
@@ -23,56 +32,19 @@ type diagnosticsReader interface {
 	Diagnostics(context.Context) Diagnostics
 }
 
+// Handler answers GraphQL queries over HTTP POST. The schema offers the
+// occurrence queries only when reader also implements journeyReader, and
+// diagnostics report "unavailable" unless it implements diagnosticsReader.
 func Handler(reader endpointReader) (http.Handler, error) {
-	endpoint := graphql.NewObject(graphql.ObjectConfig{Name: "Endpoint", Fields: graphql.Fields{"route": {Type: graphql.String}, "requests": {Type: graphql.Int}, "errors": {Type: graphql.Int}, "averageDurationNs": {Type: graphql.Int}}})
-	page := graphql.NewObject(graphql.ObjectConfig{Name: "EndpointPage", Fields: graphql.Fields{"items": {Type: graphql.NewList(endpoint)}, "nextCursor": {Type: graphql.String}}})
-	diagnostic := graphql.NewObject(graphql.ObjectConfig{Name: "PlatformDiagnostics", Fields: graphql.Fields{"restartId": {Type: graphql.String}, "accepted": {Type: graphql.Int}, "rejected": {Type: graphql.Int}, "throttled": {Type: graphql.Int}, "dropped": {Type: graphql.Int}}})
-	query := graphql.NewObject(graphql.ObjectConfig{Name: "Query", Fields: graphql.Fields{"endpoints": &graphql.Field{Type: page, Args: graphql.FieldConfigArgument{"service": {Type: graphql.NewNonNull(graphql.String)}, "environment": {Type: graphql.NewNonNull(graphql.String)}, "from": {Type: graphql.NewNonNull(graphql.String)}, "to": {Type: graphql.NewNonNull(graphql.String)}, "first": {Type: graphql.Int}, "after": {Type: graphql.String}}, Resolve: func(params graphql.ResolveParams) (any, error) {
-		from, err := time.Parse(time.RFC3339, params.Args["from"].(string))
-		if err != nil {
-			return nil, err
-		}
-		to, err := time.Parse(time.RFC3339, params.Args["to"].(string))
-		if err != nil {
-			return nil, err
-		}
-		items, err := reader.Endpoints(params.Context, params.Args["service"].(string), params.Args["environment"].(string), from, to)
-		if err != nil {
-			return nil, err
-		}
-		start, limit := 0, 100
-		if value, ok := params.Args["first"].(int); ok && value > 0 && value <= 100 {
-			limit = value
-		}
-		if cursor, ok := params.Args["after"].(string); ok && cursor != "" {
-			if _, err := fmt.Sscanf(cursor, "%d", &start); err != nil {
-				return nil, fmt.Errorf("invalid cursor")
-			}
-		}
-		end := start + limit
-		if end > len(items) {
-			end = len(items)
-		}
-		if start > len(items) {
-			start = len(items)
-		}
-		result := make([]map[string]any, end-start)
-		for i, item := range items[start:end] {
-			result[i] = map[string]any{"route": item.Route, "requests": item.Requests, "errors": item.Errors, "averageDurationNs": item.AverageDuration.Nanoseconds()}
-		}
-		next := ""
-		if end < len(items) {
-			next = fmt.Sprintf("%d", end)
-		}
-		return map[string]any{"items": result, "nextCursor": next}, nil
-	}}, "platformDiagnostics": &graphql.Field{Type: diagnostic, Resolve: func(params graphql.ResolveParams) (any, error) {
-		if source, ok := reader.(diagnosticsReader); ok {
-			value := source.Diagnostics(params.Context)
-			return map[string]any{"restartId": value.RestartID, "accepted": value.Accepted, "rejected": value.Rejected, "throttled": value.Throttled, "dropped": value.Dropped}, nil
-		}
-		return map[string]any{"restartId": "unavailable"}, nil
-	}}}})
-	schema, err := graphql.NewSchema(graphql.SchemaConfig{Query: query})
+	fields := graphql.Fields{
+		"endpoints":           endpointsField(endpointPages(reader)),
+		"platformDiagnostics": diagnosticsField(reader),
+	}
+	if journey, ok := reader.(journeyReader); ok {
+		fields["occurrences"] = occurrencesField(journey)
+		fields["occurrence"] = occurrenceField(journey)
+	}
+	schema, err := graphql.NewSchema(graphql.SchemaConfig{Query: graphql.NewObject(graphql.ObjectConfig{Name: "Query", Fields: fields})})
 	if err != nil {
 		return nil, err
 	}
@@ -82,14 +54,33 @@ func Handler(reader endpointReader) (http.Handler, error) {
 			return
 		}
 		var payload struct {
-			Query string `json:"query"`
+			Query         string         `json:"query"`
+			OperationName string         `json:"operationName"`
+			Variables     map[string]any `json:"variables"`
 		}
 		if err := json.NewDecoder(http.MaxBytesReader(writer, request.Body, 1<<20)).Decode(&payload); err != nil {
 			http.Error(writer, "invalid GraphQL request", http.StatusBadRequest)
 			return
 		}
-		result := graphql.Do(graphql.Params{Schema: schema, RequestString: payload.Query, Context: request.Context()})
+		result := graphql.Do(graphql.Params{Schema: schema, RequestString: payload.Query, OperationName: payload.OperationName, VariableValues: payload.Variables, Context: request.Context()})
 		writer.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(writer).Encode(result)
 	}), nil
+}
+
+type endpointPage func(context.Context, investigation.Selection, investigation.Page) ([]investigation.EndpointSummary, error)
+
+// endpointPages prefers pages read by the database over slicing a full result.
+func endpointPages(reader endpointReader) endpointPage {
+	if journey, ok := reader.(journeyReader); ok {
+		return journey.EndpointPage
+	}
+	return func(ctx context.Context, selection investigation.Selection, page investigation.Page) ([]investigation.EndpointSummary, error) {
+		items, err := reader.Endpoints(ctx, selection.Service, selection.Environment, selection.From, selection.To)
+		if err != nil {
+			return nil, err
+		}
+		start := min(page.Offset, len(items))
+		return items[start:min(start+page.Limit, len(items))], nil
+	}
 }
