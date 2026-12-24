@@ -31,14 +31,13 @@ Plan a vertical slice that lets an instrumented application send telemetry and l
 
 ## Next item
 
-Review and merge pull request #16 for `investigate-errors-through-api`, then record the verdict and archive the change. All its tasks are complete and CI passes.
+Propose a change that makes a Go application send everything by itself: logs and host measurements from the Go SDK, visible through the query API.
 
 ### Order of following work
 
-1. `investigate-errors-through-api` (in review).
-2. The Go SDK sends logs and host measurements.
-3. The Lounge shows real data, live delivery and onboarding diagnostics.
-4. Hardening against bad input and load: the known gaps not covered above.
+1. The Go SDK sends logs and host measurements.
+2. The Lounge shows real data, live delivery and onboarding diagnostics.
+3. Hardening against bad input and load: the known gaps not covered above.
 
 Applying the visual identity to the Lounge, still with hard-coded data, runs in parallel as its own change.
 
@@ -468,3 +467,9 @@ Applying the visual identity to the Lounge, still with hard-coded data, runs in 
 - Rebased onto the per-area CI: `make database-verify` now includes `make e2e-test`, so the CI database check runs it, and the script no longer repeats the database suites.
 - CI passed on pull request #16, including the database check that runs the end-to-end tests.
 - Next unit: the maintainer's review and merge of pull request #16, then the verdict and archive.
+
+### 2026-12-24 — Query API investigation accepted and archived
+
+- Merged as pull request #16. The maintainer accepted `investigate-errors-through-api`, its requirements are in `openspec/specs/`, and the change is archived.
+- A static security review of the merged changes found no high or medium severity vulnerabilities. It excluded denial of service and general hardening.
+- Next unit: the follow-up proposal under Next item.
