@@ -415,3 +415,12 @@ Propose a follow-up change that makes the single-service investigation work end 
 - Open revisions: per-component state rules in `DESIGN.md`, and the error state width inside `Table/Table`.
 - Pending: tone of voice; trademark search.
 
+
+### 2026-12-24 — Dependency security alerts
+
+- Applied `resolve-dependency-security-alerts`: gRPC v1.83.2 in the API and the Go SDK, OpenTelemetry trace modules v1.47.0 in the SDK, and Vite 7.3.8, Vitest 4.1.12 and source-map-js 1.3.0 in the Lounge lockfile. `go mod tidy` removed the SDK's unused log and metric exporter requirements and the log SDK.
+- The API module did not resolve on its own before this change because `go.sum` had no `puddle` entry; it now passes vet and tests with `GOWORK=off`.
+- Evidence: the 28 open Dependabot alerts match the proposal's set, and the package in each alerted manifest is now patched or absent. Vet and unit tests with `GOWORK=off` in both modules, `make quality`, `make build`, `make integration-test`, the race tests, `npm ci`, and the Lounge tests, build and format check passed.
+- Open: `go list -m all` in the API still lists `go.opentelemetry.io/otel/sdk` and `otel/trace` at v1.44.0, below the v1.47.0 patch. gRPC v1.83.2 requires them, no API package or test compiles them, and no alert names them in the API manifest. The maintainer accepted this and narrowed task 2.3 to the module each alert names. Recheck these versions if the API starts using OpenTelemetry.
+- Advisories left open by scope: Go 1.26.4 standard library findings from `govulncheck` (fixed in releases up to 1.26.12), `golang.org/x/net` findings fixed in releases up to v0.64.0, and the moderate `semver` finding from `npm audit` (GHSA-rfgr-cjwv-66j6).
+- Next unit: open the pull request, and confirm after the merge that GitHub closed the 28 alerts (task 4.5).
