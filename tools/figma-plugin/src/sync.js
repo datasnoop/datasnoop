@@ -7,6 +7,8 @@ var BASE = 'datasnoop-base'; // per object: what was last written, per property
 var MADE = 'datasnoop-made'; // on the document: everything ever created, to notice deletions
 var DEPRECATED = '[Deprecated: no longer in the DataSnoop source] ';
 var run = null;
+var PROGRESS = 'datasnoop-progress'; // on the document: the step an unfinished update was on
+var BATCH = 150; // variants written per run of an update; a component set is never split
 
 function stop(message) {
   /** @type {Error & {expected?: boolean}} */
@@ -1202,10 +1204,34 @@ function deprecateMissingComponents(specs) {
   });
 }
 
-async function eachComponent(spec) {
-  if (isComponentSpec(spec)) return ensureComponent(spec);
-  var children = spec.children || [];
-  for (var i = 0; i < children.length; i++) await eachComponent(children[i]);
+function componentSpecs(spec) {
+  if (isComponentSpec(spec)) return [spec];
+  return (spec.children || []).reduce(function (all, child) { return all.concat(componentSpecs(child)); }, []);
+}
+
+// The window and the file both keep the current step, so a hang or a crash can be located.
+async function progress(done, total, label) {
+  if (run.dry) return;
+  figma.root.setPluginData(PROGRESS, JSON.stringify({ done: done, total: total, label: label }));
+  figma.ui.postMessage({ type: 'progress', done: done, total: total, label: label });
+  if (typeof setTimeout === 'function') await new Promise(function (r) { setTimeout(r, 0); });
+}
+
+// A component is synced after the ones it instantiates, so stopping between two leaves none incomplete.
+// An update stops once `batch` variants have been written; the next run picks up from there.
+async function syncComponents(spec, batch) {
+  var all = componentSpecs(spec);
+  var written = 0;
+  for (var i = 0; i < all.length; i++) {
+    if (run.update && written >= batch) {
+      run.partial = { done: i, total: all.length };
+      return;
+    }
+    await progress(i, all.length, all[i].name);
+    var before = run.writes;
+    await ensureComponent(all[i]);
+    if (run.writes > before) written += all[i].type === 'COMPONENT_SET' ? all[i].children.length : 1;
+  }
 }
 
 // Reads the file and plans (dry) or applies the changes.
@@ -1221,7 +1247,13 @@ async function reconcile(specs, options, dry) {
   // Components before anything else: patterns hold instances of them.
   var states = [];
   states[1] = preparePage(pages[1], specs[1], 1);
-  await eachComponent(specs[1]);
+  await syncComponents(specs[1], !dry && options.batch ? BATCH : Infinity);
+  if (run.partial) {
+    // Pages and deprecations need every component, so they wait for the last batch.
+    writeJson(figma.root, MADE, run.made);
+    return run;
+  }
+  await progress(1, 1, 'pages');
   await syncPage(pages[1], states[1], specs[1], 1);
   for (var i = 0; i < 3; i += 2) {
     states[i] = preparePage(pages[i], specs[i], i);
@@ -1265,17 +1297,23 @@ var UI = [
   '<p id="head">Reading the file…</p><div id="lists"></div>',
   '<label><input type="checkbox" id="overwrite"> Overwrite conflicts with source values</label>',
   '<label><input type="checkbox" id="restore"> Recreate items I deleted</label>',
+  '<label><input type="checkbox" id="batch" checked> Update in batches (run again after each one)</label>',
   '<p><button id="apply">Apply</button><button id="cancel">Cancel</button></p>',
   '<script>',
   'function send(m){parent.postMessage({pluginMessage:m},"*")}',
   'var $=function(id){return document.getElementById(id)};',
   '$("apply").onclick=function(){this.disabled=true;$("head").textContent="Applying…";',
-  'send({type:"apply",overwrite:$("overwrite").checked,restore:$("restore").checked})};',
+  'send({type:"apply",overwrite:$("overwrite").checked,restore:$("restore").checked,batch:$("batch").checked})};',
   '$("cancel").onclick=function(){send({type:"cancel"})};',
   'onmessage=function(e){var p=e.data.pluginMessage;if(!p)return;',
+  'if(p.type==="progress"){$("head").textContent="Applying… "+p.done+" of "+p.total+" · "+p.label;return}',
+  'if(p.type==="error"){$("head").textContent="Stopped. Copy the text below before closing.";$("lists").textContent="";',
+  'var a=document.createElement("textarea");a.readOnly=true;a.rows=14;a.style.width="100%";a.value=p.text;$("lists").appendChild(a);a.select();',
+  '$("apply").style.display="none";$("cancel").textContent="Close";return}',
   'var shown=p.sections.filter(function(s){return s.count});',
   '$("head").textContent=!p.update?"First build. Nothing has been written yet.":',
   'shown.length?"Preview. Nothing has been written yet.":"Already up to date.";',
+  'if(p.interrupted)$("head").textContent+=" The last update did not finish: it was at "+p.interrupted+".";',
   '$("lists").textContent="";shown.forEach(function(s){var h=document.createElement("h3");',
   'h.textContent=s.title+" · "+s.count;var u=document.createElement("ul");s.lines.forEach(function(t){',
   'var li=document.createElement("li");li.textContent=t;u.appendChild(li)});$("lists").appendChild(h);$("lists").appendChild(u)})};',
@@ -1326,11 +1364,28 @@ function finalMessage(result, choice) {
   var message;
   if (!result.update) message = 'DataSnoop library created.';
   else if (!result.writes) message = 'DataSnoop library is already up to date; nothing changed.';
-  else message = 'DataSnoop library updated.';
+  else if (result.partial) {
+    message = 'Batch done: ' + result.partial.done + ' of ' + result.partial.total +
+      ' components checked. Run the plugin again to continue.';
+  } else message = 'DataSnoop library updated.';
   message += ' ' + counts(text_) + '.';
   if (conflicts) message += choice.overwrite ? ' Conflicts were overwritten.' : ' Conflicts kept your version.';
   if (deleted && !choice.restore) message += ' Deleted items stay deleted; tick "Recreate items I deleted" to restore them.';
   return message;
+}
+
+// Keeps the error on screen until the user closes the window.
+async function showError(message, details) {
+  var last = readJson(figma.root, PROGRESS, null);
+  if (last) {
+    last.error = message.slice(0, 500);
+    figma.root.setPluginData(PROGRESS, JSON.stringify(last));
+  }
+  var where = last ? '\nAt ' + last.done + ' of ' + last.total + ': ' + last.label : '';
+  await new Promise(function (resolve_) {
+    figma.ui.onmessage = resolve_;
+    figma.ui.postMessage({ type: 'error', text: message + where + (details ? '\n\n' + details : '') });
+  });
 }
 
 async function main() {
@@ -1340,7 +1395,10 @@ async function main() {
     await loadFonts();
     var specs = describe(); // pure: a failure here leaves the file untouched
     var preview = await reconcile(specs, {}, true);
-    var choice = await ask(describeResult(preview));
+    var shown = describeResult(preview);
+    var last = readJson(figma.root, PROGRESS, null);
+    if (last) shown.interrupted = last.done + ' of ' + last.total + ' (' + last.label + ')' + (last.error ? ': ' + last.error : '');
+    var choice = await ask(shown);
     if (choice.type !== 'apply') {
       figma.closePlugin('Cancelled. Nothing was written.');
       return;
@@ -1358,7 +1416,9 @@ async function main() {
     var result = check.writes ? await reconcile(specs, choice, false) : check;
     console.log(JSON.stringify(describeResult(result), null, 1));
     message = finalMessage(result, choice);
+    if (figma.root.getPluginData(PROGRESS)) figma.root.setPluginData(PROGRESS, '');
   } catch (error) {
+    var details = error && error.stack ? String(error.stack) : '';
     message = error && error.message ? error.message : String(error);
     if (!error || !error.expected) console.error(error);
     if (applying && run.update) {
@@ -1369,6 +1429,7 @@ async function main() {
       await rollback();
       if (!error || !error.expected) message = 'DataSnoop build failed and was rolled back: ' + message;
     }
+    if (applying) await showError(message, details);
   }
   figma.closePlugin(message);
 }

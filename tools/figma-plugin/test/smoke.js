@@ -18,6 +18,8 @@ async function run(mock, reply, source) {
   mock.figma.closePlugin = (message) => { mock.state.closed = message; resolve(message); };
   mock.state.reply = reply || { type: 'apply' };
   mock.state.previews = [];
+  mock.state.progress = [];
+  mock.state.errorText = null;
   vm.runInContext(source || code, context);
   const message = await closed;
   const preview = mock.state.previews[0];
@@ -457,11 +459,38 @@ test('a failed update deletes nothing and a later run finishes it', async () => 
   mock.figma.createComponent = () => { throw new Error('injected'); };
   const failed = await run(mock, null, source);
   assert.match(failed.message, /Update stopped partway.*not rolled back.*Undo/);
+  assert.match(mock.state.errorText, /injected[\s\S]*At \d+ of \d+: /);
   const after = new Set(ids(mock));
   assert(before.every((id) => after.has(id)));
   mock.figma.createComponent = original;
-  assert.match((await run(mock, null, source)).message, /updated/);
+  const retry = await run(mock, null, source);
+  assert.match(retry.message, /updated/);
+  assert.match(mock.state.previews[0].interrupted, /\d+ of \d+ .*injected/);
+  await run(mock, null, source);
+  assert.strictEqual(mock.state.previews[0].interrupted, undefined);
   assert.strictEqual(find(mock, 1, 'Feedback/Skeleton')._children.length, 8);
+});
+
+test('adding the Theme property in batches reaches the same library as one run', async () => {
+  const dark = nextVersion(null, [["var THEMES = [THEME, THEME === 'dark' ? 'light' : 'dark'];", 'var THEMES = [THEME];']]);
+  const mock = createMock();
+  await run(mock, null, dark);
+  const before = ids(mock);
+  let batches = 0;
+  let message = '';
+  do {
+    message = (await run(mock, { type: 'apply', batch: true })).message;
+    assert(++batches < 20, message);
+  } while (/Batch done/.test(message));
+  assert(batches >= 4, 'batches: ' + batches);
+  assert.match(message, /updated.*conflict 0, deleted 0/);
+  assert(mock.state.progress.length > 0, 'the last batch reports progress');
+  const after = new Set(ids(mock));
+  assert(before.every((id) => after.has(id)));
+  const again = await run(mock);
+  assert.match(again.message, /already up to date.*add 0, update 0, keep 0, conflict 0/);
+  const sets = pages(mock)[1].findAll((n) => n.type === 'COMPONENT_SET');
+  assert.strictEqual(sets.reduce((s, n) => s + n._children.length, 0), 824);
 });
 
 test('content the plugin did not create stops the run untouched', async () => {

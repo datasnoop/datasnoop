@@ -28,6 +28,11 @@ theme's semantic variables directly. `code.js` is generated; edit `src/plugin.js
 
 Then run the plugin again in the same Figma file to update the library.
 
+An update runs in batches by default: each run writes about 150 variants, then closes and asks you to run
+it again, until it reports *library updated*. Pages and deprecations are written in the last batch. The
+window shows progress and keeps any error on screen; if a run never finishes (for example the tab
+crashes), the next run says which component it was on.
+
 ## What it creates
 
 | Item | Content |

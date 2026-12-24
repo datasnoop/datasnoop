@@ -18,7 +18,7 @@ function createMock(options) {
   const textStyles = [];
   const effectStyles = [];
   const created = [];
-  const state = { closed: null, writes: 0, history: [], previews: [] };
+  const state = { closed: null, writes: 0, history: [], previews: [], progress: [], errorText: null };
   // Every assignment on a document object is counted, so tests can prove a run wrote nothing.
   const tracked = {
     set(target, key, value) {
@@ -328,6 +328,11 @@ function createMock(options) {
     ui: {
       onmessage: null,
       postMessage(preview) {
+        if (preview.type === 'progress') return void state.progress.push(preview);
+        if (preview.type === 'error') {
+          state.errorText = preview.text;
+          return void Promise.resolve().then(() => figma.ui.onmessage({ type: 'cancel' }));
+        }
         state.previews.push(JSON.parse(JSON.stringify(preview)));
         const reply = state.reply || { type: 'apply' };
         Promise.resolve().then(() => figma.ui.onmessage(typeof reply === 'function' ? reply(preview) : reply));
