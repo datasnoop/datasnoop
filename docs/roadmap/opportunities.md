@@ -97,3 +97,15 @@ Items in this document are valid but outside the current outcome. Their presence
 **Dependencies:** production benchmarks; stable query model; load profile that justifies additional operations.
 
 **Resumption trigger:** measured cost or performance limits rather than theoretical projections.
+
+## Figma library that leaves room for product design
+
+**State:** `deferred`
+
+**Motivation:** the library takes all three pages a Figma Starter design file allows, so product screens must share `03 · Patterns & Overview` with generated content. Options include a configurable page layout that merges the library into one or two pages with sections, leaving a free page for design.
+
+**Why not now:** the current layout follows the `figma-library` requirements and has not yet run in real Figma.
+
+**Dependencies:** a verified plugin run; a change to the three-page requirement; a way to move existing components without breaking instances.
+
+**Resumption trigger:** the first plugin run is verified, or product design in the file is blocked by the page limit.

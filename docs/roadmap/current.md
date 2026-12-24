@@ -391,3 +391,11 @@ Propose a follow-up change that makes the single-service investigation work end 
 - Added `go vet` to CI, corrected the README status, and recorded the remaining known gaps above.
 - Evidence: socket-level SDK transport tests, a temporary check that ingestion normalizes an operation exported by the SDK, `make quality`, `make build`, `make integration-test`, and `openspec validate --all --strict` passed.
 - Next unit: propose the follow-up change described in the next item.
+
+### 2026-12-24 — Visual identity and design system
+
+- Planned `design-system-v1`, then produced the logo (concept A, solid Side-Eye D, chosen by the maintainer) with its export kit in `design/logo/final/`, three-layer design tokens in `design/tokens/`, and `DESIGN.md`. The Lounge is unchanged.
+- Built a local Figma plugin in a sibling `datasnoop-figma-plugin` folder, outside this repository. The maintainer ran it in Figma Desktop and a second run reported "Already up to date"; the library has not been visually reviewed, so change tasks 3.1 to 3.4 and 4.1 remain open.
+- Evidence: `design/tokens/check_tokens.py` reported 370 contrast pairs and no errors; the plugin's 18 mock-based tests passed; `openspec validate design-system-v1 --strict` and `make openspec-validate` passed.
+- Pending maintainer decisions: the small-size eye drawing, the accent and success colors, and a trademark search before adopting the mark.
+- Next unit: the maintainer revises the visual components and colors in Figma in a new session, then verifies the library against the change specs. The end-to-end investigation proposal in the next item is unaffected.
