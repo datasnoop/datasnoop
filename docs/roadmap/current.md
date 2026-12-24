@@ -432,4 +432,6 @@ Propose a follow-up change that makes the single-service investigation work end 
 - Added token drift, Figma plugin, and Lounge build checks to `make quality`.
 - Evidence: `make quality`, the selection and result script tests, `actionlint`, local title validation with invalid and shell-metacharacter titles, and strict OpenSpec validation passed. Withholding the database URL, removing the C compiler under `CI=true`, and hand-editing `tokens.css` each made the matching check fail.
 - The unused `scripts/verify-fuzz-seeds.sh` was removed by the maintainer, completing task 1.1.
-- Pending: collect evidence from real GitHub runs after the maintainer authorizes a push (tasks 3.2 and 3.3).
+- Full run on pull request #10 passed, including `CI result` (https://github.com/datasnoop/datasnoop/actions/runs/51665752720): Select checks 9 s, Lint commit messages 14 s, Go 96 s, Database 73 s, Design tokens and Figma plugin 61 s, Lounge 10 s, Specifications 9 s, CI result 6 s; 119 s wall clock. The previous single job took about 75 s, so a full run is now slower.
+- Draft trials against this branch, closed unmerged: documentation-only (#12, run 51666069819) ran no area job and passed; Lounge-only (#13, run 51666084708) ran only Lounge and passed; an unformatted Lounge file (#14, run 51666095627) failed Lounge and `CI result`.
+- Next unit: merge #10, then confirm that the push to `main` runs every job.

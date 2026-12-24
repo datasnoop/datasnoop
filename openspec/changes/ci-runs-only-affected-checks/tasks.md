@@ -20,8 +20,8 @@ Complexity: hard - CI design across workflows, scripts and Makefile, where a wro
 ## 3. Integration checks and records
 
 - [x] 3.1 Record branch protection and supply chain hardening in `docs/roadmap/opportunities.md` with motivation, reason for deferral, dependencies, and resumption trigger; verify both entries have all four
-- [ ] 3.2 On the pull request for this change (after the maintainer authorizes the push), confirm every job runs and `result` succeeds; record the run link and per-job durations in `docs/roadmap/current.md`
-- [ ] 3.3 Verify selection on real runs: a documentation-only and a Lounge-only change based on this branch run only the expected jobs, and a deliberately failing check makes `result` fail; record the evidence in `docs/roadmap/current.md`
+- [x] 3.2 On the pull request for this change (after the maintainer authorizes the push), confirm every job runs and `result` succeeds; record the run link and per-job durations in `docs/roadmap/current.md`
+- [x] 3.3 Verify selection on real runs: a documentation-only and a Lounge-only change based on this branch run only the expected jobs, and a deliberately failing check makes `result` fail; record the evidence in `docs/roadmap/current.md`
 - [x] 3.4 Run `openspec validate ci-runs-only-affected-checks --strict` and `make openspec-validate`; verify both pass
 
 ## Workflow follow-up
