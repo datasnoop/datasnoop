@@ -13,6 +13,13 @@ client, err := datasnoop.Bootstrap(ctx, datasnoop.Config{
 defer client.Shutdown(ctx)
 ```
 
+The endpoint scheme decides how the credential and telemetry travel:
+
+- `https` uses TLS and verifies the server certificate against the system trust store. If the handshake or verification fails, the export fails; the SDK never falls back to plaintext. To use a private certificate authority, add it to the system trust store.
+- `http` sends the credential and telemetry in plaintext. Use it only for local development or on a trusted network.
+
+`OTEL_EXPORTER_OTLP_*` environment variables do not change this behavior.
+
 Wrap the HTTP handler with `datasnoop.HTTP`, add `datasnoop.Slog` to the logger, and enable `datasnoop.NewHostCollector` for application-host measurements. Run `go run ./sdk/go/cmd/single-service-demo` to produce the documented incident dataset, then open the endpoint overview.
 
 ## Advanced direct-OTLP path

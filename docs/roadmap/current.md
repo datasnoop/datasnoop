@@ -31,7 +31,24 @@ Plan a vertical slice that lets an instrumented application send telemetry and l
 
 ## Next item
 
-Continue the apply workflow for `investigate-single-service-errors` with task 3.1, implementing authenticated OTLP/gRPC export services and separate liveness and readiness endpoints.
+Propose a follow-up change that makes the single-service investigation work end to end, starting with a server program. `investigate-single-service-errors` is archived, but its parts are not connected and the known gaps below remain. The follow-up proposal decides which gaps are in scope.
+
+### Known gaps
+
+- No server program wires ingestion, queries, live delivery, health and retention.
+- The Go SDK exports no logs or host measurements, and the demo only prints JSON.
+- The Lounge shows hard-coded data.
+- GraphQL lacks occurrence, log and host context queries, and diagnostics report unavailable.
+- Workload tasks 8.5 to 8.7 are checked off without system runs, and investigation integration tests do not run in CI.
+- Retention never deletes operation identities.
+- Array or empty attributes reject whole records, and a NUL byte or a late timeout can cause endless retries or duplicates.
+- Average durations above about 2.1 seconds return null, and host measurements from different hosts are mixed.
+- The SDK memory measurement is process memory, the package does not build on Windows, the HTTP wrapper hides streaming and hijacking, and log groups are dropped.
+- A negative cursor panics.
+- No decision record covers who can read telemetry through the Lounge, GraphQL or live delivery.
+- The repository has no license.
+- The documented export deadline, message size limit, concurrency limit and retry delay are not enforced by the receiver.
+- Ingestion ignores span error status and log severity number, stores no record attributes, and can overwrite a host name with an empty value.
 
 ## Iteration log
 
@@ -366,3 +383,11 @@ Continue the apply workflow for `investigate-single-service-errors` with task 3.
 - Executed the unloaded and loaded real-database investigation journeys.
 - Evidence: `make integration-test`, `make race-test` (expected local compiler prerequisite), `make fuzz-seed-test`, `make frontend-test`, `make system-smoke`, `make quality`, `make build`, and strict OpenSpec validation passed.
 - Next eligible opportunity: adoption-oriented TypeScript/Node.js SDK, after the validated Go and direct-OTLP onboarding experience.
+
+### 2026-12-24 — Secure Go SDK delivery
+
+- Instrumented requests are now exported as server operations; ingestion previously rejected them as `unsupported-signal`.
+- An `https` endpoint now uses verified TLS without a plaintext fallback, and only an `http` endpoint sends in plaintext, regardless of `OTEL_EXPORTER_OTLP_*` transport settings.
+- Added `go vet` to CI, corrected the README status, and recorded the remaining known gaps above.
+- Evidence: socket-level SDK transport tests, a temporary check that ingestion normalizes an operation exported by the SDK, `make quality`, `make build`, `make integration-test`, and `openspec validate --all --strict` passed.
+- Next unit: propose the follow-up change described in the next item.
