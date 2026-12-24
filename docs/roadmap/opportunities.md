@@ -109,3 +109,15 @@ Items in this document are valid but outside the current outcome. Their presence
 **Dependencies:** a verified plugin run; a change to the three-page requirement; a way to move existing components without breaking instances.
 
 **Resumption trigger:** the first plugin run is verified, or product design in the file is blocked by the page limit.
+
+## General design token importer
+
+**State:** `deferred`
+
+**Motivation:** let the Figma plugin in `tools/figma-plugin/` turn any project's token files into variables and styles, so it is useful beyond DataSnoop. Generating components for other projects is not planned.
+
+**Why not now:** the plugin had to be proven on the DataSnoop library first, and generalizing it was kept out of `design-system-v1`.
+
+**Dependencies:** a verified plugin run (met on 2026-12-24); separating token import from the DataSnoop component and pattern definitions; a documented token file format; a decision on whether it stays in this repository.
+
+**Resumption trigger:** another project needs its tokens in Figma, or the maintainer decides to publish the importer on its own.
