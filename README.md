@@ -151,12 +151,18 @@ openspec list
 openspec validate --all --strict
 ```
 
-Run the code quality checks, and the database checks that need Docker:
+Run every check, or only those of the area you changed:
 
 ```bash
-make quality
-make integration-test
+make quality              # everything below
+make quality-go           # format, architecture, vet, and tests
+make quality-lounge       # format, tests, and build
+make quality-design       # design tokens and the Figma plugin
+make database-verify      # migrations, query plans, and integration suites; needs Docker
+make openspec-validate    # specifications and changes
 ```
+
+See [Project layout](docs/development/layout.md#baseline-commands) for the local prerequisites.
 
 All repository content and source code must be written in English. Agent-user interaction may use the user's preferred language.
 

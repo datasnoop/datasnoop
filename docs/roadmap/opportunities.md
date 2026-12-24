@@ -121,3 +121,27 @@ Items in this document are valid but outside the current outcome. Their presence
 **Dependencies:** a verified plugin run (met on 2026-12-24); separating token import from the DataSnoop component and pattern definitions; a documented token file format; a decision on whether it stays in this repository.
 
 **Resumption trigger:** another project needs its tokens in Figma, or the maintainer decides to publish the importer on its own.
+
+## Branch protection on `main`
+
+**State:** `deferred`
+
+**Motivation:** `main` accepts merges and direct pushes whatever CI reports. A ruleset that requires `CI result` and `Lint pull request title` would enforce the documented workflow.
+
+**Why not now:** it is a repository setting that only the maintainer can apply, and requiring checks before their names are proven on real runs could block every merge.
+
+**Dependencies:** the per-area CI workflow merged to `main`; stable names for both required checks; a decision on whether the maintainer can bypass the rules.
+
+**Resumption trigger:** the per-area workflow has completed on `main` and on several pull requests, or a failing change reaches `main`.
+
+## CI supply chain hardening
+
+**State:** `deferred`
+
+**Motivation:** workflows use third-party actions by mutable tag, and although Dependabot alerts report known advisories, no workflow updates or scans dependencies. A compromised tag could go unnoticed, and a vulnerable dependency can be merged.
+
+**Why not now:** the workflows have read-only permissions and use no secrets, and actions pinned to commit SHAs go stale without update automation, so both need to arrive together.
+
+**Dependencies:** a dependency update tool covering GitHub Actions, Go, npm, and container images; actions pinned to commit SHAs; a vulnerability scanning policy for Go and npm.
+
+**Resumption trigger:** a workflow gains a secret or write permission, a release or publishing workflow is proposed, or an advisory affects a dependency in use.

@@ -39,7 +39,7 @@ Propose a follow-up change that makes the single-service investigation work end 
 - The Go SDK exports no logs or host measurements, and the demo only prints JSON.
 - The Lounge shows hard-coded data.
 - GraphQL lacks occurrence, log and host context queries, and diagnostics report unavailable.
-- Workload tasks 8.5 to 8.7 are checked off without system runs, and investigation integration tests do not run in CI.
+- Workload tasks 8.5 to 8.7 are checked off without system runs.
 - Retention never deletes operation identities.
 - Array or empty attributes reject whole records, and a NUL byte or a late timeout can cause endless retries or duplicates.
 - Average durations above about 2.1 seconds return null, and host measurements from different hosts are mixed.
@@ -425,3 +425,14 @@ Propose a follow-up change that makes the single-service investigation work end 
 - Advisories left open by scope: Go 1.26.4 standard library findings from `govulncheck` (fixed in releases up to 1.26.12), `golang.org/x/net` findings fixed in releases up to v0.64.0, and the moderate `semver` finding from `npm audit` (GHSA-rfgr-cjwv-66j6).
 - Closure: merged as PR #9, GitHub reported no open Dependabot alerts afterwards, and the change was accepted and archived.
 - Next unit: the follow-up proposal under Next item; the advisories left open need a separate decision.
+
+### 2026-12-24 — CI that runs only affected checks
+
+- Split CI into one job per area plus an aggregate `CI result`. Pull requests run only the affected areas, unknown paths run everything, and `main` always runs everything. A separate workflow validates the pull request title.
+- `make quality` now consists of per-area targets and runs each suite once. It includes the database suites, which are discovered by file name and fail when skipped. The investigation integration tests ran against a real database and passed.
+- Added token drift, Figma plugin, and Lounge build checks to `make quality`.
+- Evidence: `make quality`, the selection and result script tests, `actionlint`, local title validation with invalid and shell-metacharacter titles, and strict OpenSpec validation passed. Withholding the database URL, removing the C compiler under `CI=true`, and hand-editing `tokens.css` each made the matching check fail.
+- The unused `scripts/verify-fuzz-seeds.sh` was removed by the maintainer, completing task 1.1.
+- Full run on pull request #10 passed, including `CI result` (https://github.com/datasnoop/datasnoop/actions/runs/51665752720): Select checks 9 s, Lint commit messages 14 s, Go 96 s, Database 73 s, Design tokens and Figma plugin 61 s, Lounge 10 s, Specifications 9 s, CI result 6 s; 119 s wall clock. A second full run (51666437056) took 76 s wall clock (Go 60 s, Database 56 s), about the same as the previous single job at 75 s.
+- Draft trials against this branch, closed unmerged: documentation-only (#12, run 51666069819) ran no area job and passed; Lounge-only (#13, run 51666084708) ran only Lounge and passed; an unformatted Lounge file (#14, run 51666095627) failed Lounge and `CI result`.
+- Next unit: merge #10, then confirm that the push to `main` runs every job.
