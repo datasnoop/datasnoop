@@ -27,7 +27,7 @@ format-check:
 	cd apps/lounge && npm run format:check
 
 openspec-validate:
-	openspec validate investigate-single-service-errors --strict
+	openspec validate --all --strict
 
 migration-verify:
 	bash scripts/verify-migrations.sh
