@@ -409,3 +409,9 @@ Propose a follow-up change that makes the single-service investigation work end 
 - Limits: Auto Layout was checked in the simulation, not read from Figma. `DESIGN.md` defines hover, pressed and disabled mostly through shared color roles, not per component. The error state inside `Table/Table` does not fill the table width.
 - Pending: the maintainer's verdict and archive; push and pull request; tone of voice; trademark search.
 
+### 2026-12-24 — Design system accepted and archived
+
+- The maintainer accepted `design-system-v1`. Its specs are now in `openspec/specs/` (`design-system`, `figma-library`, `visual-identity`) and the change is archived. This closes the pending verdict in the previous entry.
+- Open revisions: per-component state rules in `DESIGN.md`, and the error state width inside `Table/Table`.
+- Pending: tone of voice; trademark search.
+
