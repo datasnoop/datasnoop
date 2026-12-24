@@ -1,0 +1,176 @@
+{
+  "schema": "brand-identity/palette@1",
+  "name": "DataSnoop",
+  "direction": "Neutral investigation surfaces, a restrained deep purple accent, separate status hues.",
+  "brand": [
+    {
+      "id": "brand-1",
+      "name": "Candy Purple",
+      "hex": "#530099",
+      "source": "chosen",
+      "locked": false,
+      "usage": "focus, selection, current location; never a status"
+    }
+  ],
+  "scales": {
+    "neutral": {
+      "steps": {
+        "50": "#f8fafc",
+        "100": "#f1f3f5",
+        "200": "#e3e5e9",
+        "300": "#d1d5d9",
+        "400": "#a0a5ac",
+        "500": "#7b8189",
+        "600": "#5e646b",
+        "700": "#33383f",
+        "800": "#262a30",
+        "900": "#161a1e",
+        "950": "#0e1114"
+      }
+    },
+    "purple": {
+      "steps": {
+        "50": "#f4ebff",
+        "100": "#ecdbfe",
+        "200": "#ddbcfc",
+        "300": "#c890f4",
+        "400": "#b161e5",
+        "500": "#9844d6",
+        "600": "#7f2bc4",
+        "700": "#6916b1",
+        "800": "#530099",
+        "900": "#3c0e66",
+        "950": "#24102f"
+      }
+    },
+    "blue": {
+      "steps": {
+        "50": "#f1f8ff",
+        "100": "#e1eefe",
+        "200": "#c8e1fe",
+        "300": "#9eccff",
+        "400": "#6eb2fe",
+        "500": "#3c95f0",
+        "600": "#0278d7",
+        "700": "#0161af",
+        "800": "#064883",
+        "900": "#0a345c",
+        "950": "#071e36"
+      }
+    },
+    "amber": {
+      "steps": {
+        "50": "#fdf6e4",
+        "100": "#fdeec5",
+        "200": "#fcde97",
+        "300": "#f8ca65",
+        "400": "#f0b135",
+        "500": "#d98b09",
+        "600": "#b16a08",
+        "700": "#8a5a18",
+        "800": "#6e4108",
+        "900": "#502f08",
+        "950": "#301d08"
+      }
+    },
+    "red": {
+      "steps": {
+        "50": "#fff4f2",
+        "100": "#fee7e4",
+        "200": "#ffd2cc",
+        "300": "#feb0a7",
+        "400": "#fe8579",
+        "500": "#f45249",
+        "600": "#d4302e",
+        "700": "#880000",
+        "800": "#720000",
+        "900": "#5c1714",
+        "950": "#340f0d"
+      }
+    },
+    "magenta": {
+      "steps": {
+        "50": "#fff3f9",
+        "100": "#fee4f2",
+        "200": "#ffcde8",
+        "300": "#fbaad8",
+        "400": "#f57fc6",
+        "500": "#e253ae",
+        "600": "#c23492",
+        "700": "#9f2777",
+        "800": "#781d59",
+        "900": "#54183e",
+        "950": "#310e24"
+      }
+    },
+    "green": {
+      "steps": {
+        "50": "#edfbf3",
+        "100": "#d7f6e4",
+        "200": "#81ffe5",
+        "300": "#7bdfac",
+        "400": "#3dca8d",
+        "500": "#16ac73",
+        "600": "#048e5c",
+        "700": "#235430",
+        "800": "#11472d",
+        "900": "#083522",
+        "950": "#052315"
+      }
+    },
+    "primary": {
+      "anchor": "800",
+      "steps": {
+        "50": "#f4ebff",
+        "100": "#ecdbfe",
+        "200": "#ddbcfc",
+        "300": "#c890f4",
+        "400": "#b161e5",
+        "500": "#9844d6",
+        "600": "#7f2bc4",
+        "700": "#6916b1",
+        "800": "#530099",
+        "900": "#3c0e66",
+        "950": "#24102f"
+      }
+    }
+  },
+  "modes": {
+    "light": {
+      "background": "#f8fafc",
+      "surface": "#ffffff",
+      "surfaceAlt": "#f1f3f5",
+      "border": "#e3e5e9",
+      "text": "#161a1e",
+      "textMuted": "#5e646b",
+      "primary": "#161a1e",
+      "onPrimary": "#ffffff",
+      "accent": "#530099",
+      "onAccent": "#ffffff",
+      "link": "#161a1e",
+      "focus": "#530099",
+      "success": "#235430",
+      "warning": "#8a5a18",
+      "danger": "#880000",
+      "info": "#0161af"
+    },
+    "dark": {
+      "background": "#0e1114",
+      "surface": "#161a1e",
+      "surfaceAlt": "#262a30",
+      "border": "#262a30",
+      "text": "#f1f3f5",
+      "textMuted": "#a0a5ac",
+      "primary": "#f1f3f5",
+      "onPrimary": "#0e1114",
+      "accent": "#b161e5",
+      "onAccent": "#0e1114",
+      "link": "#f1f3f5",
+      "focus": "#b161e5",
+      "success": "#81ffe5",
+      "warning": "#f8ca65",
+      "danger": "#fe8579",
+      "info": "#9eccff"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "figma-plugin",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "test": "node build.js && node test/smoke.js",
+    "typecheck": "node build.js && tsc -p ."
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.143.0",
+    "typescript": "^7.1.2"
+  }
+}

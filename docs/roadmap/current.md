@@ -391,3 +391,21 @@ Propose a follow-up change that makes the single-service investigation work end 
 - Added `go vet` to CI, corrected the README status, and recorded the remaining known gaps above.
 - Evidence: socket-level SDK transport tests, a temporary check that ingestion normalizes an operation exported by the SDK, `make quality`, `make build`, `make integration-test`, and `openspec validate --all --strict` passed.
 - Next unit: propose the follow-up change described in the next item.
+
+### 2026-12-24 — Visual identity and design system
+
+- Planned `design-system-v1`, then produced the logo (concept A, solid Side-Eye D, chosen by the maintainer) with its export kit in `design/logo/final/`, three-layer design tokens in `design/tokens/`, and `DESIGN.md`. The Lounge is unchanged.
+- Built a local Figma plugin, kept outside this repository at that point and later moved to `tools/figma-plugin/`. The maintainer ran it in Figma Desktop and a second run reported "Already up to date"; the library has not been visually reviewed, so change tasks 3.1 to 3.4 and 4.1 remain open.
+- Evidence: `design/tokens/check_tokens.py` reported 370 contrast pairs and no errors; the plugin's 18 mock-based tests passed; `openspec validate design-system-v1 --strict` and `make openspec-validate` passed.
+- Pending maintainer decisions: the small-size eye drawing, the accent and success colors, and a trademark search before adopting the mark.
+- Next unit: the maintainer revises the visual components and colors in Figma in a new session, then verifies the library against the change specs. The end-to-end investigation proposal in the next item is unaffected.
+
+### 2026-12-24 — Design system review and Figma verification
+
+- Reviewed the Figma library with the maintainer: focus rings follow status, actions on status surfaces use tinted buttons, and selected labels use the accent. Every component now has Dark and Light through a `Theme` property.
+- Moved the Figma plugin into `tools/figma-plugin/`. Large updates run in batches, report progress and errors, and split records over Figma's 100 kB limit. This supersedes the plugin location and open tasks in the previous entry.
+- Ran the themed library in Figma: 28 component sets and 824 variants, and a later run reported "Already up to date". Removed 13 loose components and 2 deprecated ones.
+- Evidence: `check_tokens.py` reported 516 contrast pairs and no errors; the plugin's 35 simulated tests passed; `openspec validate design-system-v1 --strict` and `make openspec-validate` passed; change tasks 1.1 to 5.6 are complete.
+- Limits: Auto Layout was checked in the simulation, not read from Figma. `DESIGN.md` defines hover, pressed and disabled mostly through shared color roles, not per component. The error state inside `Table/Table` does not fill the table width.
+- Pending: the maintainer's verdict and archive; push and pull request; tone of voice; trademark search.
+
