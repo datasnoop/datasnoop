@@ -493,6 +493,16 @@ test('adding the Theme property in batches reaches the same library as one run',
   assert.strictEqual(sets.reduce((s, n) => s + n._children.length, 0), 824);
 });
 
+test('a record over the Figma size limit is split and read back', async () => {
+  const many = nextVersion((tokens) => {
+    for (let i = 0; i < 1500; i++) tokens.primitives.push({ path: 'space.extra-long-generated-token-name-' + i, type: 'dimension', value: { value: i, unit: 'px' } });
+  });
+  const mock = createMock();
+  assert.match((await run(mock, null, many)).message, /library created/);
+  assert.match(mock.figma.root.getPluginData('datasnoop-made'), /^#chunks:/);
+  assert.match((await run(mock, null, many)).message, /already up to date.*add 0, update 0, keep 0, conflict 0, deleted 0/);
+});
+
 test('content the plugin did not create stops the run untouched', async () => {
   const mock = createMock({ pages: ['My work', 'Page 2'] });
   const note = mock.figma.createText();

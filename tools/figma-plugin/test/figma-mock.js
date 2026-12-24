@@ -40,7 +40,12 @@ function createMock(options) {
       this.description = '';
       return new Proxy(this, tracked);
     }
-    setPluginData(k, v) { state.writes++; this.pluginData[k] = v; }
+    setPluginData(k, v) {
+      // Figma's limit per entry.
+      if (Buffer.byteLength(k + v) > 100 * 1024) throw new Error('in setPluginData: This pluginData entry exceeds 100 kB per entry limit.');
+      state.writes++;
+      this.pluginData[k] = v;
+    }
     getPluginData(k) { return this.pluginData[k] || ''; }
   }
 

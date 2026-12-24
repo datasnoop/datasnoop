@@ -39,14 +39,33 @@ function note(category, label, detail) {
   if (detail && list[label].indexOf(detail) < 0) list[label].push(detail);
 }
 
-function readJson(object, key, fallback) {
+// Figma rejects entries over 100 kB, so long records are split over `key#1`, `key#2`, …
+var CHUNK = 30000; // characters; at most 3 bytes each
+
+function readText(object, key) {
   var text_ = object.getPluginData(key);
+  if (text_.indexOf('#chunks:') !== 0) return text_;
+  var count = Number(text_.slice(8));
+  var parts = [];
+  for (var i = 1; i <= count; i++) parts.push(object.getPluginData(key + '#' + i));
+  return parts.join('');
+}
+
+function readJson(object, key, fallback) {
+  var text_ = readText(object, key);
   return text_ ? JSON.parse(text_) : fallback;
 }
 
 function writeJson(object, key, value) {
   var text_ = JSON.stringify(value);
-  if (object.getPluginData(key) !== text_) act(function () { object.setPluginData(key, text_); });
+  if (readText(object, key) === text_) return;
+  act(function () {
+    if (text_.length <= CHUNK) return object.setPluginData(key, text_);
+    var count = Math.ceil(text_.length / CHUNK);
+    // The header goes last, so a failure partway leaves the previous record readable or obviously new.
+    for (var i = 0; i < count; i++) object.setPluginData(key + '#' + (i + 1), text_.slice(i * CHUNK, (i + 1) * CHUNK));
+    object.setPluginData(key, '#chunks:' + count);
+  });
 }
 
 // Ownership is a key plus the object's own id, so copies made by the user are not ours.
