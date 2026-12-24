@@ -20,6 +20,13 @@ Component states and variants SHALL be Figma components with variant properties,
 - **WHEN** a designer inserts a button instance
 - **THEN** its variant, size and state are selectable properties
 
+### Requirement: Both themes on every component
+Every library component SHALL be a component set with a `Theme` property offering `Dark` and `Light`, generated from one definition. Each theme's colors MUST come from that theme's tokens.
+
+#### Scenario: Designer switches a component to Light
+- **WHEN** a designer sets `Theme` to `Light` on an instance
+- **THEN** the instance and its nested instances use Light colors and keep their variant, size and state
+
 ### Requirement: Token parity
 Foundations SHALL show primitive and semantic colors for both themes, type, spacing, radius and elevation with values equal to the token files.
 

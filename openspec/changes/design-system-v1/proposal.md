@@ -10,7 +10,8 @@ DataSnoop has no visual identity or design rules: the Lounge renders unstyled HT
 - Add a visual identity: neutral and accent palette, severity and status colors, type scale.
 - Add three-layer design tokens (primitive, semantic, component) in DTCG format, with Light and Dark themes, plus CSS custom properties.
 - Add a root `DESIGN.md` as the single human-readable source for visual decisions and component rules.
-- Add a Figma library organized in at most three pages (Figma Starter).
+- Add a Figma library organized in at most three pages (Figma Starter), with Dark and Light on every component.
+- Add the local Figma plugin that generates the library, in `tools/figma-plugin/`.
 
 **Non-goals:** styling or changing `apps/lounge`; marketing site, illustrations or mascot; charting; alert screens.
 
@@ -28,4 +29,4 @@ None.
 
 ## Impact
 
-New files under `design/` and `DESIGN.md`. No runtime code, API or dependency changes. Figma work needs a Figma Desktop channel and capabilities that the installed `talk-to-figma` server does not have (see `design.md`).
+New files under `design/`, `tools/figma-plugin/` and `DESIGN.md`. No runtime code, API or application dependency changes; the plugin declares optional development dependencies. Figma work needs a Figma Desktop channel and capabilities that the installed `talk-to-figma` server does not have (see `design.md`).

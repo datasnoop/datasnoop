@@ -28,7 +28,7 @@ The identity MUST NOT use the likeness, name, lyrics or catchphrases of a real a
 - **THEN** it references no real person or drug, and critical states use plain professional wording
 
 ### Requirement: Accessible color
-Text SHALL meet WCAG 2.2 AA contrast of 4.5:1, and meaningful non-text boundaries and indicators 3:1, in both themes.
+Text SHALL meet WCAG 2.2 AA contrast of 4.5:1, and meaningful non-text boundaries and indicators 3:1, in both themes. The fill of a tinted button MAY fall below 3:1 when a visible text label identifies the control.
 
 #### Scenario: Contrast audit
 - **WHEN** every declared foreground and background pair is measured

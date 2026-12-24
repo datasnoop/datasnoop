@@ -17,9 +17,9 @@ Complexity: hard - design judgment across identity, tokens, documentation and Fi
 
 ## 3. Figma library (subagent C, local Figma plugin, run by the maintainer)
 
-- [ ] 3.1 Build `01 · Foundations` from the tokens; verify names and values match
+- [x] 3.1 Build `01 · Foundations` from the tokens; verify names and values match
 - [ ] 3.2 Build `02 · Components` with real components and variants; verify via a component listing
-- [ ] 3.3 Build `03 · Patterns & Overview` with filter bar, log row, endpoint row and metric card; verify with an exported image
+- [x] 3.3 Build `03 · Patterns & Overview` with filter bar, log row, endpoint row and metric card; verify with an exported image
 - [ ] 3.4 Audit layer names, Auto Layout and overlaps; verify no violations remain
 
 ## 4. Audit
@@ -30,3 +30,10 @@ Complexity: hard - design judgment across identity, tokens, documentation and Fi
 ## Workflow follow-up
 
 - Archive the change after the maintainer's verdict.
+
+## 5. Visual review
+
+- [x] 5.1 Apply the review decisions to tokens and `DESIGN.md`: focus ring by status, tinted buttons on status surfaces, accent labels for selected items; check with `check_tokens.py`
+- [x] 5.2 Add the `Theme` property to every component in the plugin; check with its tests and a simulated update of the current library
+- [x] 5.3 Move the plugin to `tools/figma-plugin/` with relative token paths; check its tests from there
+- [ ] 5.4 Run the plugin in Figma and verify both themes; a second run reports nothing to change

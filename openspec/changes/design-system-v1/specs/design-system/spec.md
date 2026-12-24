@@ -48,6 +48,27 @@ Each component SHALL declare which of default, hover, focus, active, disabled, e
 - **WHEN** an interactive component receives keyboard focus
 - **THEN** a visible focus indicator with at least 3:1 contrast appears
 
+### Requirement: Focus ring follows status
+A focused element that carries a status or severity SHALL show a ring in that status color. A danger action SHALL use the danger ring, and every other element the accent ring.
+
+#### Scenario: Focused error row
+- **WHEN** an error log row receives keyboard focus
+- **THEN** its ring uses the error color, not the accent
+
+### Requirement: Soft controls and loud signals
+Buttons on status surfaces SHALL use a tinted style of that status: a subtle fill, no border and a visible text label. The soft style applies to controls and selection only; status signals and data MUST keep full strength.
+
+#### Scenario: Action inside a warning banner
+- **WHEN** a warning banner offers an action
+- **THEN** the button is tinted warning and the banner's severity signal is unchanged
+
+### Requirement: Selected labels use the accent
+Selected labels in navigation, tabs, time range and select options SHALL use the on-selected accent color.
+
+#### Scenario: Current tab
+- **WHEN** a tab is selected
+- **THEN** its label uses the on-selected accent color
+
 ### Requirement: Honest data states
 Unavailable, stale, delayed, incomplete and interrupted data SHALL look different from healthy and from empty data.
 
