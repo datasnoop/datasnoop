@@ -2,7 +2,7 @@
 
 ## One-shot Go path
 
-Start the API and database, then configure the Go SDK with service identity, endpoint, and credential. No manual provider or Collector configuration is required.
+[Start the server and its database](../../README.md#run-the-server), then configure the Go SDK with service identity, endpoint, and credential. No manual provider or Collector configuration is required.
 
 ```go
 client, err := datasnoop.Bootstrap(ctx, datasnoop.Config{

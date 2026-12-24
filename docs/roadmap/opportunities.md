@@ -145,3 +145,15 @@ Items in this document are valid but outside the current outcome. Their presence
 **Dependencies:** a dependency update tool covering GitHub Actions, Go, npm, and container images; actions pinned to commit SHAs; a vulnerability scanning policy for Go and npm.
 
 **Resumption trigger:** a workflow gains a secret or write permission, a release or publishing workflow is proposed, or an advisory affects a dependency in use.
+
+## API keys managed in the platform
+
+**State:** `deferred`
+
+**Motivation:** let an administrator create, name and revoke API keys in the platform, so each application or person has a separate credential that can be rotated without restarting the server or updating every client. Today one operator-configured query token and one ingestion token are shared ([ADR 0008](../decisions/0008-shared-token-for-telemetry-reads.md)).
+
+**Why not now:** the shared tokens cover one developer or a small team on a single node, and managed keys need identity storage and a way to authenticate the administrator.
+
+**Dependencies:** an administrator identity and login; persisted keys stored only as hashes; a scope model that keeps read and ingestion access separate; a migration path from the configured tokens.
+
+**Resumption trigger:** an installation needs per-client revocation, attribution or restricted access, or the Lounge starts reading real data for more than one person.

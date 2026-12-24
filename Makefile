@@ -1,4 +1,4 @@
-.PHONY: build test unit-test contract-test integration-test race-test fuzz-seed-test frontend-test system-smoke architecture-check format-check go-format-check openspec-validate migration-verify index-verify persistence-verify database-verify demo-verify workload-verify workload-report-verify failure-injection-verify token-check token-drift-check figma-check quality-go quality-lounge quality-design quality
+.PHONY: build test unit-test contract-test integration-test race-test fuzz-seed-test frontend-test system-smoke architecture-check format-check go-format-check openspec-validate migration-verify index-verify persistence-verify database-verify e2e-test demo-verify workload-verify workload-report-verify failure-injection-verify token-check token-drift-check figma-check quality-go quality-lounge quality-design quality
 
 build:
 	go build ./apps/api/... ./sdk/go/ && cd apps/lounge && npm run build
@@ -11,7 +11,7 @@ unit-test:
 contract-test:
 	cd apps/api && go test . -run '^TestOTLPFixtures|^TestRetransmissionFixture'
 
-database-verify: migration-verify index-verify persistence-verify
+database-verify: migration-verify index-verify persistence-verify e2e-test
 
 integration-test: database-verify
 
@@ -57,6 +57,9 @@ failure-injection-verify:
 
 system-smoke:
 	bash scripts/verify-system-smoke.sh
+
+e2e-test:
+	bash scripts/verify-e2e.sh
 
 architecture-check:
 	bash scripts/verify-architecture.sh

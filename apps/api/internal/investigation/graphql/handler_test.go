@@ -21,7 +21,7 @@ func TestEndpointGraphQLContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	request := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader(`{"query":"{ endpoints(service: \"checkout\", environment: \"production\", from: \"2026-08-22T12:00:00Z\", to: \"2026-08-22T13:00:00Z\", first: 1) { items { route requests errors averageDurationNs } nextCursor } platformDiagnostics { restartId } }"}`))
+	request := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader(`{"query":"{ endpoints(service: \"checkout\", environment: \"production\", from: \"2026-08-22T12:00:00Z\", to: \"2026-08-22T13:00:00Z\", first: 1) { items { route requests errors averageDurationMs } nextCursor } platformDiagnostics { restartId } }"}`))
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `"route":"/orders/:id"`) {

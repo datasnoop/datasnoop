@@ -45,7 +45,8 @@ string of at most 128 bytes. A missing environment normalizes to `default`.
 
 The receiver recognizes `host.id` or `host.name` for host identity. At least
 one is required for supported host measurements. `host.id` takes precedence
-when both are supplied.
+when both are supplied. A record that omits the name of a known host does not
+change that name.
 
 For every supported resource, span, log, or data-point attribute set:
 
@@ -59,8 +60,17 @@ For every supported resource, span, log, or data-point attribute set:
 An attribute rule violation rejects that record. The receiver does not truncate
 accepted record attributes. `service.name`, environment, host identity,
 correlation identifiers, timestamps, severity, and the semantic attributes
-listed below are normalized into typed fields. Supported remaining attributes
-are retained as bounded additional attributes.
+listed below are normalized into typed fields. All attributes of an accepted
+span, log record, or data point are also retained as text and are available to
+investigation. When a key is repeated, its last value is retained. Resource
+attributes other than the ones named in this contract are validated but not
+retained.
+
+Text that contains a NUL character (`U+0000`) cannot be stored. A record with a
+NUL character in its attributes, log body, or severity text is rejected with
+`invalid-attribute`, and a NUL character in a resource attribute rejects every
+record of that resource. Sending such a record again never succeeds, so it is
+not reported as retryable.
 
 ## Supported traces: HTTP operations
 
@@ -180,6 +190,8 @@ Every telemetry-ingestion specification scenario maps to a contract rule:
 | Capacity is temporarily exhausted | Authentication and transport | `Unavailable` with `RetryInfo` is retryable and bounded. |
 | Backend persistence is unavailable | Validation, outcomes, and partial success | `Unavailable`; no partial batch persists. |
 | Independent exporter submits supported signals | Status and scope; Supported traces; Supported logs; Supported metrics | Standard OTLP contracts define the accepted subset without SDK dependencies. |
+| Attributes survive ingestion | Shared resource and attribute rules | Attributes of accepted spans, log records, and data points are retained. |
+| NUL in one record | Shared resource and attribute rules; Validation, outcomes, and partial success | The affected record is rejected with `invalid-attribute`; valid records persist. |
 | Identifiable operation is retransmitted | Validation, outcomes, and partial success | The operation identity is idempotent; one operation is retained and endpoint summaries are not inflated. |
 
 ## Compatibility references

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -111,7 +112,8 @@ func (budget *Budget) TryAcquire() bool {
 
 func (budget *Budget) Release() { <-budget.slots }
 
-// Schedule runs cycles at the supplied interval until the returned stop function is called.
+// Schedule runs a cycle immediately and then at the supplied interval until
+// the returned stop function is called.
 func (runner *Runner) Schedule(ctx context.Context, interval time.Duration) (func(), error) {
 	if interval < time.Minute {
 		return nil, fmt.Errorf("retention schedule interval must be at least one minute")
@@ -121,11 +123,13 @@ func (runner *Runner) Schedule(ctx context.Context, interval time.Duration) (fun
 	go func() {
 		defer ticker.Stop()
 		for {
+			if cycle := runner.Run(child); cycle.Failure != nil && child.Err() == nil {
+				slog.Error("retention cycle failed", "error", cycle.Failure)
+			}
 			select {
 			case <-child.Done():
 				return
 			case <-ticker.C:
-				runner.Run(child)
 			}
 		}
 	}()
