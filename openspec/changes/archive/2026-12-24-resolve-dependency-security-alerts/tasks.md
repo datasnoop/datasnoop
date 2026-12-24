@@ -24,4 +24,4 @@ Complexity: hard - security dependency upgrades that touch transport and TLS lib
 - [x] 4.2 Run `make integration-test`.
 - [x] 4.3 Add a `docs/roadmap/current.md` log entry with the evidence, the advisories left open and the next step.
 - [x] 4.4 Run `openspec validate resolve-dependency-security-alerts --strict`.
-- [ ] 4.5 After merge to `main`, confirm that GitHub reports no open alert from the proposal's set.
+- [x] 4.5 After merge to `main`, confirm that GitHub reports no open alert from the proposal's set.
