@@ -435,4 +435,5 @@ Propose a follow-up change that makes the single-service investigation work end 
 - The unused `scripts/verify-fuzz-seeds.sh` was removed by the maintainer, completing task 1.1.
 - Full run on pull request #10 passed, including `CI result` (https://github.com/datasnoop/datasnoop/actions/runs/51665752720): Select checks 9 s, Lint commit messages 14 s, Go 96 s, Database 73 s, Design tokens and Figma plugin 61 s, Lounge 10 s, Specifications 9 s, CI result 6 s; 119 s wall clock. A second full run (51666437056) took 76 s wall clock (Go 60 s, Database 56 s), about the same as the previous single job at 75 s.
 - Draft trials against this branch, closed unmerged: documentation-only (#12, run 51666069819) ran no area job and passed; Lounge-only (#13, run 51666084708) ran only Lounge and passed; an unformatted Lounge file (#14, run 51666095627) failed Lounge and `CI result`.
-- Next unit: merge #10, then confirm that the push to `main` runs every job.
+- Closure: merged as PR #10 (`08ce40a`), the push to `main` ran every job and passed in 101 s (run 51667756131), and the change was accepted and archived.
+- Next unit: the follow-up proposal under Next item.
