@@ -33,12 +33,24 @@ tooling. The Go SDK remains a separate reference and dogfooding module.
 
 ## Baseline commands
 
-Run Go checks across the workspace modules from the repository root:
+Run commands from the repository root. `make quality` runs every target below
+once; CI runs the same targets, one job per area.
 
-```bash
-go build ./apps/api/... ./sdk/go/...
-make quality
-```
+| Command | Checks | Needs |
+|---|---|---|
+| `make quality-go` | Go format, architecture, vet, and tests with the race detector | Go; a C compiler for the race detector |
+| `make database-verify` | Migrations, query plans, and every `*_integration_test.go` suite | Go; Docker with Compose; free port 54329 |
+| `make quality-lounge` | Lounge format, tests, and build | Node.js; `npm ci` in `apps/lounge` |
+| `make quality-design` | Design tokens, generated token files, Figma plugin tests and types | Python 3; Node.js; `npm ci` in `tools/figma-plugin` |
+| `make openspec-validate` | Specifications and changes | OpenSpec CLI |
 
-Database integration suites run separately through `make integration-test`
-because they start the supported real PostgreSQL/TimescaleDB container.
+`apps/api/go.mod` declares the Go version, and `.github/workflows/ci.yml` pins
+the Node.js and OpenSpec versions that CI uses.
+
+Without a C compiler, `make quality-go` warns and runs the tests without the race
+detector. With `CI=true` it fails instead.
+
+`make database-verify` starts the supported PostgreSQL/TimescaleDB container and
+removes it afterwards. It finds suites by their `*_integration_test.go` file
+name, gives each package a fresh database, and fails if any of their tests is
+skipped. `make integration-test` is the same target.

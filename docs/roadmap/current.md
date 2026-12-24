@@ -39,7 +39,7 @@ Propose a follow-up change that makes the single-service investigation work end 
 - The Go SDK exports no logs or host measurements, and the demo only prints JSON.
 - The Lounge shows hard-coded data.
 - GraphQL lacks occurrence, log and host context queries, and diagnostics report unavailable.
-- Workload tasks 8.5 to 8.7 are checked off without system runs, and investigation integration tests do not run in CI.
+- Workload tasks 8.5 to 8.7 are checked off without system runs.
 - Retention never deletes operation identities.
 - Array or empty attributes reject whole records, and a NUL byte or a late timeout can cause endless retries or duplicates.
 - Average durations above about 2.1 seconds return null, and host measurements from different hosts are mixed.
@@ -424,3 +424,12 @@ Propose a follow-up change that makes the single-service investigation work end 
 - Open: `go list -m all` in the API still lists `go.opentelemetry.io/otel/sdk` and `otel/trace` at v1.44.0, below the v1.47.0 patch. gRPC v1.83.2 requires them, no API package or test compiles them, and no alert names them in the API manifest. The maintainer accepted this and narrowed task 2.3 to the module each alert names. Recheck these versions if the API starts using OpenTelemetry.
 - Advisories left open by scope: Go 1.26.4 standard library findings from `govulncheck` (fixed in releases up to 1.26.12), `golang.org/x/net` findings fixed in releases up to v0.64.0, and the moderate `semver` finding from `npm audit` (GHSA-rfgr-cjwv-66j6).
 - Next unit: open the pull request, and confirm after the merge that GitHub closed the 28 alerts (task 4.5).
+
+### 2026-12-24 — CI that runs only affected checks
+
+- Split CI into one job per area plus an aggregate `CI result`. Pull requests run only the affected areas, unknown paths run everything, and `main` always runs everything. A separate workflow validates the pull request title.
+- `make quality` now consists of per-area targets and runs each suite once. It includes the database suites, which are discovered by file name and fail when skipped. The investigation integration tests ran against a real database and passed.
+- Added token drift, Figma plugin, and Lounge build checks to `make quality`.
+- Evidence: `make quality`, the selection and result script tests, `actionlint`, local title validation with invalid and shell-metacharacter titles, and strict OpenSpec validation passed. Withholding the database URL, removing the C compiler under `CI=true`, and hand-editing `tokens.css` each made the matching check fail.
+- The unused `scripts/verify-fuzz-seeds.sh` was removed by the maintainer, completing task 1.1.
+- Pending: collect evidence from real GitHub runs after the maintainer authorizes a push (tasks 3.2 and 3.3).

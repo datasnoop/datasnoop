@@ -19,7 +19,7 @@ Format: DTCG 2025.10 (`$type`, `$value`, `{alias}`; colors and dimensions are ob
 ## Regenerate and verify
 
 ```bash
-python3 design/tokens/build_tokens.py
+python3 design/tokens/build_tokens.py       # add --check to compare without writing, as CI does
 python3 design/tokens/check_tokens.py       # add -v to list the tightest contrast pairs
 ```
 
