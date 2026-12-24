@@ -18,9 +18,9 @@ Complexity: hard - design judgment across identity, tokens, documentation and Fi
 ## 3. Figma library (subagent C, local Figma plugin, run by the maintainer)
 
 - [x] 3.1 Build `01 · Foundations` from the tokens; verify names and values match
-- [ ] 3.2 Build `02 · Components` with real components and variants; verify via a component listing
+- [x] 3.2 Build `02 · Components` with real components and variants; verify via a component listing
 - [x] 3.3 Build `03 · Patterns & Overview` with filter bar, log row, endpoint row and metric card; verify with an exported image
-- [ ] 3.4 Audit layer names, Auto Layout and overlaps; verify no violations remain
+- [x] 3.4 Audit layer names, Auto Layout and overlaps; verify no violations remain
 
 ## 4. Audit
 
