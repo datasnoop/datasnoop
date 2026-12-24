@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "allowJs": true, "checkJs": true, "noEmit": true, "target": "es2017", "lib": ["es2017"],
+    "strict": false, "skipLibCheck": true,
+    "types": [], "typeRoots": []
+  },
+  "files": ["node_modules/@figma/plugin-typings/index.d.ts", "code.js"]
+}
