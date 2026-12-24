@@ -2,6 +2,7 @@ package datasnoop
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"net/url"
 	"strings"
@@ -11,6 +12,8 @@ import (
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 type Config struct {
@@ -26,7 +29,7 @@ func Bootstrap(ctx context.Context, config Config) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	exporter, err := otlptracegrpc.New(ctx, otlptracegrpc.WithEndpoint(endpoint), otlptracegrpc.WithInsecure(), otlptracegrpc.WithHeaders(map[string]string{"x-datasnoop-token": config.Token}))
+	exporter, err := otlptracegrpc.New(ctx, otlptracegrpc.WithEndpoint(endpoint.Host), otlptracegrpc.WithTLSCredentials(transportCredentials(endpoint)), otlptracegrpc.WithHeaders(map[string]string{"x-datasnoop-token": config.Token}))
 	if err != nil {
 		return nil, fmtError("create telemetry exporter", err)
 	}
@@ -42,18 +45,27 @@ func (client *Client) Shutdown(ctx context.Context) error {
 	return client.provider.Shutdown(ctx)
 }
 
-func validateConfig(config Config) (string, error) {
+// transportCredentials is always passed to the exporter, because explicit
+// credentials override any OTEL_EXPORTER_OTLP_* transport setting in the environment.
+func transportCredentials(endpoint *url.URL) credentials.TransportCredentials {
+	if endpoint.Scheme == "http" {
+		return insecure.NewCredentials()
+	}
+	return credentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS12})
+}
+
+func validateConfig(config Config) (*url.URL, error) {
 	if strings.TrimSpace(config.ServiceName) == "" {
-		return "", errors.New("DataSnoop service name is required")
+		return nil, errors.New("DataSnoop service name is required")
 	}
 	if strings.TrimSpace(config.Token) == "" {
-		return "", errors.New("DataSnoop credential is required")
+		return nil, errors.New("DataSnoop credential is required")
 	}
 	parsed, err := url.Parse(config.Endpoint)
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
-		return "", errors.New("DataSnoop endpoint must be an absolute http or https URL")
+		return nil, errors.New("DataSnoop endpoint must be an absolute http or https URL")
 	}
-	return parsed.Host, nil
+	return parsed, nil
 }
 
 func fmtError(prefix string, err error) error { return errors.New(prefix + ": " + err.Error()) }

@@ -10,6 +10,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+	oteltrace "go.opentelemetry.io/otel/trace"
 )
 
 func TestHTTPEmitsNormalizedOperationForSuccessAndError(t *testing.T) {
@@ -28,6 +29,9 @@ func TestHTTPEmitsNormalizedOperationForSuccessAndError(t *testing.T) {
 		t.Fatalf("emitted spans = %d, want 2", len(spans))
 	}
 	for index, span := range spans {
+		if span.SpanKind() != oteltrace.SpanKindServer {
+			t.Fatalf("span kind = %s, want server", span.SpanKind())
+		}
 		attributes := span.Attributes()
 		wantStatus := int64(http.StatusOK)
 		if index == 1 {

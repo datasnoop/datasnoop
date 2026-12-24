@@ -6,6 +6,7 @@ import (
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type RouteResolver func(*http.Request) string
@@ -17,7 +18,7 @@ func HTTP(handler http.Handler, route RouteResolver) http.Handler {
 			resolvedRoute = route(request)
 		}
 		start := time.Now()
-		context, span := otel.Tracer("datasnoop/http").Start(request.Context(), request.Method+" "+resolvedRoute)
+		context, span := otel.Tracer("datasnoop/http").Start(request.Context(), request.Method+" "+resolvedRoute, trace.WithSpanKind(trace.SpanKindServer))
 		defer span.End()
 		response := &statusWriter{ResponseWriter: writer, status: http.StatusOK}
 		handler.ServeHTTP(response, request.WithContext(context))
