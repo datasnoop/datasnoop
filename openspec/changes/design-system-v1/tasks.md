@@ -37,3 +37,4 @@ Complexity: hard - design judgment across identity, tokens, documentation and Fi
 - [x] 5.2 Add the `Theme` property to every component in the plugin; check with its tests and a simulated update of the current library
 - [x] 5.3 Move the plugin to `tools/figma-plugin/` with relative token paths; check its tests from there
 - [ ] 5.4 Run the plugin in Figma and verify both themes; a second run reports nothing to change
+- [x] 5.5 Add progress, on-screen errors and batched updates to the plugin; check with its tests against a simulated Figma

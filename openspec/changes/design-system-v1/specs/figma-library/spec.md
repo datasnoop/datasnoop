@@ -27,6 +27,13 @@ Every library component SHALL be a component set with a `Theme` property offerin
 - **WHEN** a designer sets `Theme` to `Light` on an instance
 - **THEN** the instance and its nested instances use Light colors and keep their variant, size and state
 
+### Requirement: Recoverable updates
+A library update SHALL show its progress, keep an error on screen until it is dismissed, and be safe to run again after stopping, without replacing existing components.
+
+#### Scenario: Update stops partway
+- **WHEN** an update stops before finishing and the plugin is run again
+- **THEN** it reports where the last run stopped and completes the update, keeping existing component ids
+
 ### Requirement: Token parity
 Foundations SHALL show primitive and semantic colors for both themes, type, spacing, radius and elevation with values equal to the token files.
 
