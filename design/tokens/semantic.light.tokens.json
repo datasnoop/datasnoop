@@ -108,6 +108,10 @@
       "on": {
         "$type": "color",
         "$value": "{color.base.white}"
+      },
+      "on-selected": {
+        "$type": "color",
+        "$value": "{color.purple.800}"
       }
     },
     "focus": {
@@ -293,6 +297,98 @@
           "$value": "{color.amber.700}"
         }
       }
+    },
+    "tint": {
+      "success": {
+        "bg": {
+          "$type": "color",
+          "$value": "{color.tint.success.light-bg}"
+        },
+        "bg-hover": {
+          "$type": "color",
+          "$value": "{color.tint.success.light-bg-hover}"
+        },
+        "bg-active": {
+          "$type": "color",
+          "$value": "{color.tint.success.light-bg-active}"
+        },
+        "fg": {
+          "$type": "color",
+          "$value": "{color.tint.success.light-fg}"
+        }
+      },
+      "warning": {
+        "bg": {
+          "$type": "color",
+          "$value": "{color.tint.warning.light-bg}"
+        },
+        "bg-hover": {
+          "$type": "color",
+          "$value": "{color.tint.warning.light-bg-hover}"
+        },
+        "bg-active": {
+          "$type": "color",
+          "$value": "{color.tint.warning.light-bg-active}"
+        },
+        "fg": {
+          "$type": "color",
+          "$value": "{color.tint.warning.light-fg}"
+        }
+      },
+      "danger": {
+        "bg": {
+          "$type": "color",
+          "$value": "{color.tint.danger.light-bg}"
+        },
+        "bg-hover": {
+          "$type": "color",
+          "$value": "{color.tint.danger.light-bg-hover}"
+        },
+        "bg-active": {
+          "$type": "color",
+          "$value": "{color.tint.danger.light-bg-active}"
+        },
+        "fg": {
+          "$type": "color",
+          "$value": "{color.tint.danger.light-fg}"
+        }
+      },
+      "info": {
+        "bg": {
+          "$type": "color",
+          "$value": "{color.tint.info.light-bg}"
+        },
+        "bg-hover": {
+          "$type": "color",
+          "$value": "{color.tint.info.light-bg-hover}"
+        },
+        "bg-active": {
+          "$type": "color",
+          "$value": "{color.tint.info.light-bg-active}"
+        },
+        "fg": {
+          "$type": "color",
+          "$value": "{color.tint.info.light-fg}"
+        }
+      },
+      "interrupted": {
+        "bg": {
+          "$type": "color",
+          "$value": "{color.tint.interrupted.light-bg}"
+        },
+        "bg-hover": {
+          "$type": "color",
+          "$value": "{color.tint.interrupted.light-bg-hover}"
+        },
+        "bg-active": {
+          "$type": "color",
+          "$value": "{color.tint.interrupted.light-bg-active}"
+        },
+        "fg": {
+          "$type": "color",
+          "$value": "{color.tint.interrupted.light-fg}"
+        }
+      }
     }
   },
   "text": {
@@ -352,6 +448,16 @@
         "fontFamily": "{font.family.sans}",
         "fontSize": "{font.size.13}",
         "fontWeight": "{font.weight.medium}",
+        "letterSpacing": "{font.tracking.none}",
+        "lineHeight": "{font.line-height.16}"
+      }
+    },
+    "label-soft": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": "{font.size.13}",
+        "fontWeight": "{font.weight.regular}",
         "letterSpacing": "{font.tracking.none}",
         "lineHeight": "{font.line-height.16}"
       }

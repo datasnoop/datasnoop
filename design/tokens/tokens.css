@@ -140,6 +140,47 @@
   --ds-duration-base: 160ms;
   --ds-duration-slow: 1200ms;
   --ds-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ds-color-tint-success-dark-bg: #11392a;
+  --ds-color-tint-success-dark-bg-hover: #194636;
+  --ds-color-tint-success-dark-bg-active: #205343;
+  --ds-color-tint-success-light-bg: #d9eae0;
+  --ds-color-tint-success-light-bg-hover: #cde0d4;
+  --ds-color-tint-success-light-bg-active: #c1d6c8;
+  --ds-color-tint-success-dark-fg: #b9f9ed;
+  --ds-color-tint-success-light-fg: #20482c;
+  --ds-color-tint-warning-dark-bg: #442e11;
+  --ds-color-tint-warning-dark-bg-hover: #503917;
+  --ds-color-tint-warning-dark-bg-active: #5c431c;
+  --ds-color-tint-warning-light-bg: #f2e6d0;
+  --ds-color-tint-warning-light-bg-hover: #ebddc3;
+  --ds-color-tint-warning-light-bg-active: #e4d4b7;
+  --ds-color-tint-warning-dark-fg: #f4dead;
+  --ds-color-tint-warning-light-fg: #734d19;
+  --ds-color-tint-danger-dark-bg: #481b18;
+  --ds-color-tint-danger-dark-bg-hover: #54221e;
+  --ds-color-tint-danger-dark-bg-active: #602925;
+  --ds-color-tint-danger-light-bg: #f3dcda;
+  --ds-color-tint-danger-light-bg-hover: #eccdcb;
+  --ds-color-tint-danger-light-bg-active: #e5bebd;
+  --ds-color-tint-danger-dark-fg: #f8bcb7;
+  --ds-color-tint-danger-light-fg: #710506;
+  --ds-color-tint-info-dark-bg: #162f4a;
+  --ds-color-tint-info-dark-bg-hover: #1f3a56;
+  --ds-color-tint-info-dark-bg-active: #284462;
+  --ds-color-tint-info-light-bg: #d9e9f7;
+  --ds-color-tint-info-light-bg-hover: #cbe0f2;
+  --ds-color-tint-info-light-bg-active: #bcd7ed;
+  --ds-color-tint-info-dark-fg: #c8e0fa;
+  --ds-color-tint-info-light-fg: #055392;
+  --ds-color-tint-interrupted-dark-bg: #442e11;
+  --ds-color-tint-interrupted-dark-bg-hover: #503917;
+  --ds-color-tint-interrupted-dark-bg-active: #5c431c;
+  --ds-color-tint-interrupted-light-bg: #f2e6d0;
+  --ds-color-tint-interrupted-light-bg-hover: #ebddc3;
+  --ds-color-tint-interrupted-light-bg-active: #e4d4b7;
+  --ds-color-tint-interrupted-dark-fg: #f4dead;
+  --ds-color-tint-interrupted-light-fg: #734d19;
+  --ds-color-tint-accent-dark-fg: #d1aaed;
 }
 
 :root,
@@ -169,6 +210,7 @@
   --ds-color-action-danger-fg: var(--ds-color-neutral-950);
   --ds-color-accent-default: var(--ds-color-purple-400);
   --ds-color-accent-on: var(--ds-color-neutral-950);
+  --ds-color-accent-on-selected: var(--ds-color-tint-accent-dark-fg);
   --ds-color-focus-ring: var(--ds-color-purple-400);
   --ds-color-meter-track: var(--ds-color-neutral-800);
   --ds-color-meter-fill: var(--ds-color-neutral-400);
@@ -207,6 +249,26 @@
   --ds-color-status-interrupted-fg: var(--ds-color-amber-300);
   --ds-color-status-interrupted-bg: var(--ds-color-amber-950);
   --ds-color-status-interrupted-border: var(--ds-color-amber-300);
+  --ds-color-tint-success-bg: var(--ds-color-tint-success-dark-bg);
+  --ds-color-tint-success-bg-hover: var(--ds-color-tint-success-dark-bg-hover);
+  --ds-color-tint-success-bg-active: var(--ds-color-tint-success-dark-bg-active);
+  --ds-color-tint-success-fg: var(--ds-color-tint-success-dark-fg);
+  --ds-color-tint-warning-bg: var(--ds-color-tint-warning-dark-bg);
+  --ds-color-tint-warning-bg-hover: var(--ds-color-tint-warning-dark-bg-hover);
+  --ds-color-tint-warning-bg-active: var(--ds-color-tint-warning-dark-bg-active);
+  --ds-color-tint-warning-fg: var(--ds-color-tint-warning-dark-fg);
+  --ds-color-tint-danger-bg: var(--ds-color-tint-danger-dark-bg);
+  --ds-color-tint-danger-bg-hover: var(--ds-color-tint-danger-dark-bg-hover);
+  --ds-color-tint-danger-bg-active: var(--ds-color-tint-danger-dark-bg-active);
+  --ds-color-tint-danger-fg: var(--ds-color-tint-danger-dark-fg);
+  --ds-color-tint-info-bg: var(--ds-color-tint-info-dark-bg);
+  --ds-color-tint-info-bg-hover: var(--ds-color-tint-info-dark-bg-hover);
+  --ds-color-tint-info-bg-active: var(--ds-color-tint-info-dark-bg-active);
+  --ds-color-tint-info-fg: var(--ds-color-tint-info-dark-fg);
+  --ds-color-tint-interrupted-bg: var(--ds-color-tint-interrupted-dark-bg);
+  --ds-color-tint-interrupted-bg-hover: var(--ds-color-tint-interrupted-dark-bg-hover);
+  --ds-color-tint-interrupted-bg-active: var(--ds-color-tint-interrupted-dark-bg-active);
+  --ds-color-tint-interrupted-fg: var(--ds-color-tint-interrupted-dark-fg);
 }
 
 [data-theme="light"] {
@@ -235,6 +297,7 @@
   --ds-color-action-danger-fg: var(--ds-color-base-white);
   --ds-color-accent-default: var(--ds-color-purple-800);
   --ds-color-accent-on: var(--ds-color-base-white);
+  --ds-color-accent-on-selected: var(--ds-color-purple-800);
   --ds-color-focus-ring: var(--ds-color-purple-800);
   --ds-color-meter-track: var(--ds-color-neutral-200);
   --ds-color-meter-fill: var(--ds-color-neutral-600);
@@ -273,6 +336,26 @@
   --ds-color-status-interrupted-fg: var(--ds-color-amber-700);
   --ds-color-status-interrupted-bg: var(--ds-color-amber-50);
   --ds-color-status-interrupted-border: var(--ds-color-amber-700);
+  --ds-color-tint-success-bg: var(--ds-color-tint-success-light-bg);
+  --ds-color-tint-success-bg-hover: var(--ds-color-tint-success-light-bg-hover);
+  --ds-color-tint-success-bg-active: var(--ds-color-tint-success-light-bg-active);
+  --ds-color-tint-success-fg: var(--ds-color-tint-success-light-fg);
+  --ds-color-tint-warning-bg: var(--ds-color-tint-warning-light-bg);
+  --ds-color-tint-warning-bg-hover: var(--ds-color-tint-warning-light-bg-hover);
+  --ds-color-tint-warning-bg-active: var(--ds-color-tint-warning-light-bg-active);
+  --ds-color-tint-warning-fg: var(--ds-color-tint-warning-light-fg);
+  --ds-color-tint-danger-bg: var(--ds-color-tint-danger-light-bg);
+  --ds-color-tint-danger-bg-hover: var(--ds-color-tint-danger-light-bg-hover);
+  --ds-color-tint-danger-bg-active: var(--ds-color-tint-danger-light-bg-active);
+  --ds-color-tint-danger-fg: var(--ds-color-tint-danger-light-fg);
+  --ds-color-tint-info-bg: var(--ds-color-tint-info-light-bg);
+  --ds-color-tint-info-bg-hover: var(--ds-color-tint-info-light-bg-hover);
+  --ds-color-tint-info-bg-active: var(--ds-color-tint-info-light-bg-active);
+  --ds-color-tint-info-fg: var(--ds-color-tint-info-light-fg);
+  --ds-color-tint-interrupted-bg: var(--ds-color-tint-interrupted-light-bg);
+  --ds-color-tint-interrupted-bg-hover: var(--ds-color-tint-interrupted-light-bg-hover);
+  --ds-color-tint-interrupted-bg-active: var(--ds-color-tint-interrupted-light-bg-active);
+  --ds-color-tint-interrupted-fg: var(--ds-color-tint-interrupted-light-fg);
 }
 
 @media (prefers-color-scheme: light) {
@@ -302,6 +385,7 @@
     --ds-color-action-danger-fg: var(--ds-color-base-white);
     --ds-color-accent-default: var(--ds-color-purple-800);
     --ds-color-accent-on: var(--ds-color-base-white);
+    --ds-color-accent-on-selected: var(--ds-color-purple-800);
     --ds-color-focus-ring: var(--ds-color-purple-800);
     --ds-color-meter-track: var(--ds-color-neutral-200);
     --ds-color-meter-fill: var(--ds-color-neutral-600);
@@ -340,6 +424,26 @@
     --ds-color-status-interrupted-fg: var(--ds-color-amber-700);
     --ds-color-status-interrupted-bg: var(--ds-color-amber-50);
     --ds-color-status-interrupted-border: var(--ds-color-amber-700);
+    --ds-color-tint-success-bg: var(--ds-color-tint-success-light-bg);
+    --ds-color-tint-success-bg-hover: var(--ds-color-tint-success-light-bg-hover);
+    --ds-color-tint-success-bg-active: var(--ds-color-tint-success-light-bg-active);
+    --ds-color-tint-success-fg: var(--ds-color-tint-success-light-fg);
+    --ds-color-tint-warning-bg: var(--ds-color-tint-warning-light-bg);
+    --ds-color-tint-warning-bg-hover: var(--ds-color-tint-warning-light-bg-hover);
+    --ds-color-tint-warning-bg-active: var(--ds-color-tint-warning-light-bg-active);
+    --ds-color-tint-warning-fg: var(--ds-color-tint-warning-light-fg);
+    --ds-color-tint-danger-bg: var(--ds-color-tint-danger-light-bg);
+    --ds-color-tint-danger-bg-hover: var(--ds-color-tint-danger-light-bg-hover);
+    --ds-color-tint-danger-bg-active: var(--ds-color-tint-danger-light-bg-active);
+    --ds-color-tint-danger-fg: var(--ds-color-tint-danger-light-fg);
+    --ds-color-tint-info-bg: var(--ds-color-tint-info-light-bg);
+    --ds-color-tint-info-bg-hover: var(--ds-color-tint-info-light-bg-hover);
+    --ds-color-tint-info-bg-active: var(--ds-color-tint-info-light-bg-active);
+    --ds-color-tint-info-fg: var(--ds-color-tint-info-light-fg);
+    --ds-color-tint-interrupted-bg: var(--ds-color-tint-interrupted-light-bg);
+    --ds-color-tint-interrupted-bg-hover: var(--ds-color-tint-interrupted-light-bg-hover);
+    --ds-color-tint-interrupted-bg-active: var(--ds-color-tint-interrupted-light-bg-active);
+    --ds-color-tint-interrupted-fg: var(--ds-color-tint-interrupted-light-fg);
   }
 }
 
@@ -383,6 +487,12 @@
   --ds-text-label-tracking: var(--ds-font-tracking-none);
   --ds-text-label-line-height: var(--ds-font-line-height-16);
   --ds-text-label: var(--ds-text-label-weight) var(--ds-text-label-size) / var(--ds-text-label-line-height) var(--ds-text-label-family);
+  --ds-text-label-soft-family: var(--ds-font-family-sans);
+  --ds-text-label-soft-size: var(--ds-font-size-13);
+  --ds-text-label-soft-weight: var(--ds-font-weight-regular);
+  --ds-text-label-soft-tracking: var(--ds-font-tracking-none);
+  --ds-text-label-soft-line-height: var(--ds-font-line-height-16);
+  --ds-text-label-soft: var(--ds-text-label-soft-weight) var(--ds-text-label-soft-size) / var(--ds-text-label-soft-line-height) var(--ds-text-label-soft-family);
   --ds-text-caption-family: var(--ds-font-family-sans);
   --ds-text-caption-size: var(--ds-font-size-12);
   --ds-text-caption-weight: var(--ds-font-weight-regular);
@@ -470,6 +580,32 @@
   --ds-button-disabled-bg: var(--ds-color-bg-subtle);
   --ds-button-disabled-fg: var(--ds-color-text-disabled);
   --ds-button-disabled-border: var(--ds-color-border-disabled);
+  --ds-button-tinted-type: var(--ds-text-label-soft);
+  --ds-button-tinted-type-family: var(--ds-text-label-soft-family);
+  --ds-button-tinted-type-size: var(--ds-text-label-soft-size);
+  --ds-button-tinted-type-weight: var(--ds-text-label-soft-weight);
+  --ds-button-tinted-type-tracking: var(--ds-text-label-soft-tracking);
+  --ds-button-tinted-type-line-height: var(--ds-text-label-soft-line-height);
+  --ds-button-tinted-success-bg: var(--ds-color-tint-success-bg);
+  --ds-button-tinted-success-bg-hover: var(--ds-color-tint-success-bg-hover);
+  --ds-button-tinted-success-bg-active: var(--ds-color-tint-success-bg-active);
+  --ds-button-tinted-success-fg: var(--ds-color-tint-success-fg);
+  --ds-button-tinted-warning-bg: var(--ds-color-tint-warning-bg);
+  --ds-button-tinted-warning-bg-hover: var(--ds-color-tint-warning-bg-hover);
+  --ds-button-tinted-warning-bg-active: var(--ds-color-tint-warning-bg-active);
+  --ds-button-tinted-warning-fg: var(--ds-color-tint-warning-fg);
+  --ds-button-tinted-danger-bg: var(--ds-color-tint-danger-bg);
+  --ds-button-tinted-danger-bg-hover: var(--ds-color-tint-danger-bg-hover);
+  --ds-button-tinted-danger-bg-active: var(--ds-color-tint-danger-bg-active);
+  --ds-button-tinted-danger-fg: var(--ds-color-tint-danger-fg);
+  --ds-button-tinted-info-bg: var(--ds-color-tint-info-bg);
+  --ds-button-tinted-info-bg-hover: var(--ds-color-tint-info-bg-hover);
+  --ds-button-tinted-info-bg-active: var(--ds-color-tint-info-bg-active);
+  --ds-button-tinted-info-fg: var(--ds-color-tint-info-fg);
+  --ds-button-tinted-interrupted-bg: var(--ds-color-tint-interrupted-bg);
+  --ds-button-tinted-interrupted-bg-hover: var(--ds-color-tint-interrupted-bg-hover);
+  --ds-button-tinted-interrupted-bg-active: var(--ds-color-tint-interrupted-bg-active);
+  --ds-button-tinted-interrupted-fg: var(--ds-color-tint-interrupted-fg);
   --ds-icon-button-size-sm: var(--ds-control-sm);
   --ds-icon-button-size-md: var(--ds-control-md);
   --ds-icon-button-icon: var(--ds-size-16);
@@ -504,11 +640,13 @@
   --ds-select-option-height: var(--ds-control-md);
   --ds-select-option-bg-hover: var(--ds-color-bg-hover);
   --ds-select-option-bg-selected: var(--ds-color-bg-selected);
+  --ds-select-option-fg-selected: var(--ds-color-accent-on-selected);
   --ds-select-check: var(--ds-color-accent-default);
   --ds-time-range-height: var(--ds-control-md);
   --ds-time-range-radius: var(--ds-corner-control);
   --ds-time-range-border: var(--ds-color-border-strong);
   --ds-time-range-segment-bg-selected: var(--ds-color-bg-selected);
+  --ds-time-range-segment-fg-selected: var(--ds-color-accent-on-selected);
   --ds-time-range-indicator: var(--ds-color-accent-default);
   --ds-time-range-type: var(--ds-text-label);
   --ds-time-range-type-family: var(--ds-text-label-family);
@@ -516,6 +654,12 @@
   --ds-time-range-type-weight: var(--ds-text-label-weight);
   --ds-time-range-type-tracking: var(--ds-text-label-tracking);
   --ds-time-range-type-line-height: var(--ds-text-label-line-height);
+  --ds-time-range-type-selected: var(--ds-text-label-soft);
+  --ds-time-range-type-selected-family: var(--ds-text-label-soft-family);
+  --ds-time-range-type-selected-size: var(--ds-text-label-soft-size);
+  --ds-time-range-type-selected-weight: var(--ds-text-label-soft-weight);
+  --ds-time-range-type-selected-tracking: var(--ds-text-label-soft-tracking);
+  --ds-time-range-type-selected-line-height: var(--ds-text-label-soft-line-height);
   --ds-filter-chip-height: var(--ds-control-sm);
   --ds-filter-chip-radius: var(--ds-corner-control);
   --ds-filter-chip-bg: var(--ds-color-bg-subtle);
@@ -651,7 +795,13 @@
   --ds-tabs-height: var(--ds-control-lg);
   --ds-tabs-gap: var(--ds-spacing-group);
   --ds-tabs-fg: var(--ds-color-text-secondary);
-  --ds-tabs-fg-selected: var(--ds-color-text-primary);
+  --ds-tabs-fg-selected: var(--ds-color-accent-on-selected);
+  --ds-tabs-type-selected: var(--ds-text-label-soft);
+  --ds-tabs-type-selected-family: var(--ds-text-label-soft-family);
+  --ds-tabs-type-selected-size: var(--ds-text-label-soft-size);
+  --ds-tabs-type-selected-weight: var(--ds-text-label-soft-weight);
+  --ds-tabs-type-selected-tracking: var(--ds-text-label-soft-tracking);
+  --ds-tabs-type-selected-line-height: var(--ds-text-label-soft-line-height);
   --ds-tabs-bg-hover: var(--ds-color-bg-hover);
   --ds-tabs-indicator: var(--ds-color-accent-default);
   --ds-tabs-indicator-size: var(--ds-stroke-focus);
@@ -659,6 +809,13 @@
   --ds-nav-item-height: var(--ds-control-md);
   --ds-nav-bg: var(--ds-color-bg-canvas);
   --ds-nav-item-bg-selected: var(--ds-color-bg-selected);
+  --ds-nav-item-fg-selected: var(--ds-color-accent-on-selected);
+  --ds-nav-type-selected: var(--ds-text-label-soft);
+  --ds-nav-type-selected-family: var(--ds-text-label-soft-family);
+  --ds-nav-type-selected-size: var(--ds-text-label-soft-size);
+  --ds-nav-type-selected-weight: var(--ds-text-label-soft-weight);
+  --ds-nav-type-selected-tracking: var(--ds-text-label-soft-tracking);
+  --ds-nav-type-selected-line-height: var(--ds-text-label-soft-line-height);
   --ds-nav-indicator: var(--ds-color-accent-default);
   --ds-nav-border: var(--ds-color-border-default);
   --ds-banner-padding: var(--ds-spacing-related);
@@ -706,6 +863,13 @@
   --ds-focus-ring: var(--ds-color-focus-ring);
   --ds-focus-width: var(--ds-stroke-focus);
   --ds-focus-offset: var(--ds-stroke-focus-offset);
+  --ds-focus-ring-success: var(--ds-color-status-success-fg);
+  --ds-focus-ring-warning: var(--ds-color-status-warning-fg);
+  --ds-focus-ring-danger: var(--ds-color-status-danger-fg);
+  --ds-focus-ring-info: var(--ds-color-status-info-fg);
+  --ds-focus-ring-interrupted: var(--ds-color-status-interrupted-fg);
+  --ds-focus-ring-fatal: var(--ds-color-severity-fatal-border);
+  --ds-focus-ring-action-danger: var(--ds-color-action-danger-bg);
 }
 
 @media (prefers-reduced-motion: reduce) {

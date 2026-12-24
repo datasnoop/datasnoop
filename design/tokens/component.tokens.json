@@ -113,6 +113,102 @@
         "$type": "color",
         "$value": "{color.border.disabled}"
       }
+    },
+    "tinted": {
+      "type": {
+        "$type": "typography",
+        "$value": "{text.label-soft}"
+      },
+      "success": {
+        "bg": {
+          "$type": "color",
+          "$value": "{color.tint.success.bg}"
+        },
+        "bg-hover": {
+          "$type": "color",
+          "$value": "{color.tint.success.bg-hover}"
+        },
+        "bg-active": {
+          "$type": "color",
+          "$value": "{color.tint.success.bg-active}"
+        },
+        "fg": {
+          "$type": "color",
+          "$value": "{color.tint.success.fg}"
+        }
+      },
+      "warning": {
+        "bg": {
+          "$type": "color",
+          "$value": "{color.tint.warning.bg}"
+        },
+        "bg-hover": {
+          "$type": "color",
+          "$value": "{color.tint.warning.bg-hover}"
+        },
+        "bg-active": {
+          "$type": "color",
+          "$value": "{color.tint.warning.bg-active}"
+        },
+        "fg": {
+          "$type": "color",
+          "$value": "{color.tint.warning.fg}"
+        }
+      },
+      "danger": {
+        "bg": {
+          "$type": "color",
+          "$value": "{color.tint.danger.bg}"
+        },
+        "bg-hover": {
+          "$type": "color",
+          "$value": "{color.tint.danger.bg-hover}"
+        },
+        "bg-active": {
+          "$type": "color",
+          "$value": "{color.tint.danger.bg-active}"
+        },
+        "fg": {
+          "$type": "color",
+          "$value": "{color.tint.danger.fg}"
+        }
+      },
+      "info": {
+        "bg": {
+          "$type": "color",
+          "$value": "{color.tint.info.bg}"
+        },
+        "bg-hover": {
+          "$type": "color",
+          "$value": "{color.tint.info.bg-hover}"
+        },
+        "bg-active": {
+          "$type": "color",
+          "$value": "{color.tint.info.bg-active}"
+        },
+        "fg": {
+          "$type": "color",
+          "$value": "{color.tint.info.fg}"
+        }
+      },
+      "interrupted": {
+        "bg": {
+          "$type": "color",
+          "$value": "{color.tint.interrupted.bg}"
+        },
+        "bg-hover": {
+          "$type": "color",
+          "$value": "{color.tint.interrupted.bg-hover}"
+        },
+        "bg-active": {
+          "$type": "color",
+          "$value": "{color.tint.interrupted.bg-active}"
+        },
+        "fg": {
+          "$type": "color",
+          "$value": "{color.tint.interrupted.fg}"
+        }
+      }
     }
   },
   "icon-button": {
@@ -238,6 +334,10 @@
       "$type": "color",
       "$value": "{color.bg.selected}"
     },
+    "option-fg-selected": {
+      "$type": "color",
+      "$value": "{color.accent.on-selected}"
+    },
     "check": {
       "$type": "color",
       "$value": "{color.accent.default}"
@@ -260,6 +360,10 @@
       "$type": "color",
       "$value": "{color.bg.selected}"
     },
+    "segment-fg-selected": {
+      "$type": "color",
+      "$value": "{color.accent.on-selected}"
+    },
     "indicator": {
       "$type": "color",
       "$value": "{color.accent.default}"
@@ -267,6 +371,10 @@
     "type": {
       "$type": "typography",
       "$value": "{text.label}"
+    },
+    "type-selected": {
+      "$type": "typography",
+      "$value": "{text.label-soft}"
     }
   },
   "filter-chip": {
@@ -698,7 +806,11 @@
     },
     "fg-selected": {
       "$type": "color",
-      "$value": "{color.text.primary}"
+      "$value": "{color.accent.on-selected}"
+    },
+    "type-selected": {
+      "$type": "typography",
+      "$value": "{text.label-soft}"
     },
     "bg-hover": {
       "$type": "color",
@@ -729,6 +841,14 @@
     "item-bg-selected": {
       "$type": "color",
       "$value": "{color.bg.selected}"
+    },
+    "item-fg-selected": {
+      "$type": "color",
+      "$value": "{color.accent.on-selected}"
+    },
+    "type-selected": {
+      "$type": "typography",
+      "$value": "{text.label-soft}"
     },
     "indicator": {
       "$type": "color",
@@ -917,6 +1037,34 @@
     "offset": {
       "$type": "dimension",
       "$value": "{stroke.focus-offset}"
+    },
+    "ring-success": {
+      "$type": "color",
+      "$value": "{color.status.success.fg}"
+    },
+    "ring-warning": {
+      "$type": "color",
+      "$value": "{color.status.warning.fg}"
+    },
+    "ring-danger": {
+      "$type": "color",
+      "$value": "{color.status.danger.fg}"
+    },
+    "ring-info": {
+      "$type": "color",
+      "$value": "{color.status.info.fg}"
+    },
+    "ring-interrupted": {
+      "$type": "color",
+      "$value": "{color.status.interrupted.fg}"
+    },
+    "ring-fatal": {
+      "$type": "color",
+      "$value": "{color.severity.fatal.border}"
+    },
+    "ring-action-danger": {
+      "$type": "color",
+      "$value": "{color.action.danger.bg}"
     }
   }
 }

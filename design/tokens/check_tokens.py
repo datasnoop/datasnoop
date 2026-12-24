@@ -167,6 +167,11 @@ for s in STATUSES:
 pairs(["color.border.strong"], names("bg", "canvas surface overlay"), UI)
 pairs(["color.focus.ring", "color.accent.default"], SURFACES, UI)
 pairs(["color.accent.default", "color.meter.fill"], ["color.meter.track"], UI)
+for s in "success warning danger info interrupted".split():
+    pairs([f"color.tint.{s}.fg"], names(f"tint.{s}", "bg bg-hover bg-active"), TEXT)
+    pairs([f"color.status.{s}.fg"], SURFACES + [f"color.status.{s}.bg"], UI)
+pairs(["color.severity.fatal.border", "color.action.danger.bg"], SURFACES, UI)
+pairs(["color.accent.on-selected"], names("bg", "canvas surface hover selected"), TEXT)
 # Exempt by WCAG 2.2 and not checked: color.text.disabled, color.border.disabled,
 # and color.border.default (decorative divider; never the only cue).
 

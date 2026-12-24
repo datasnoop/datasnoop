@@ -125,6 +125,32 @@ for n, ms in {"instant": 0, "fast": 100, "base": 160, "slow": 1200}.items():
 P["easing.standard"] = tok("cubicBezier", [0.2, 0, 0, 1])
 
 
+# Tints: soft controls on a status-colored surface, and labels of selected items.
+def mix(base, top, amount):
+    """Blend `top` into `base` by `amount` (0 to 1) in sRGB."""
+    return "#%02x%02x%02x" % tuple(
+        round(int(base[i:i + 2], 16) * (1 - amount) + int(top[i:i + 2], 16) * amount) for i in (1, 3, 5))
+
+
+def step(scale, name):
+    return SCALES[scale][STEPS.index(name)]
+
+
+# status: (hue, dark fg step, light fg step); must match the tone() calls below.
+TINTS = {"success": ("green", "200", "700"), "warning": ("amber", "300", "700"),
+         "danger": ("red", "400", "700"), "info": ("blue", "300", "700"),
+         "interrupted": ("amber", "300", "700")}
+TINT_FILLS = (("bg", .10), ("bg-hover", .16), ("bg-active", .22))
+for status, (hue, dark_step, light_step) in TINTS.items():
+    for mode, fg_step, bg_step in (("dark", dark_step, "950"), ("light", light_step, "50")):
+        for part, amount in TINT_FILLS:
+            P[f"color.tint.{status}.{mode}-{part}"] = color(mix(step(hue, bg_step), step(hue, fg_step), amount))
+    # Pale label in Dark, deeper shade in Light.
+    P[f"color.tint.{status}.dark-fg"] = color(mix(step("neutral", "100"), step(hue, dark_step), .5))
+    P[f"color.tint.{status}.light-fg"] = color(mix(step(hue, light_step), step("neutral", "900"), .2))
+P["color.tint.accent.dark-fg"] = color(mix(step("neutral", "100"), step("purple", "400"), .5))
+
+
 # --- Semantic ---------------------------------------------------------------
 
 def ref(path):
@@ -161,6 +187,7 @@ THEME = {
     "color.action.danger.fg": ("neutral.950", "base.white"),
     "color.accent.default": ("purple.400", "purple.800"),
     "color.accent.on": ("neutral.950", "base.white"),
+    "color.accent.on-selected": ("tint.accent.dark-fg", "purple.800"),
     "color.focus.ring": ("purple.400", "purple.800"),
     "color.meter.track": ("neutral.800", "neutral.200"),
     "color.meter.fill": ("neutral.400", "neutral.600"),
@@ -189,6 +216,9 @@ tone("status.danger", "red", "400", "700")
 tone("status.info", "blue")
 tone("status.stale", "neutral", "400", "600")
 tone("status.interrupted", "amber")
+for status in TINTS:
+    for part in ("bg", "bg-hover", "bg-active", "fg"):
+        THEME[f"color.tint.{status}.{part}"] = (f"tint.{status}.dark-{part}", f"tint.{status}.light-{part}")
 
 SHARED = {}
 
@@ -210,6 +240,7 @@ text_style("heading", "sans", 16, 24, "semibold")
 text_style("body", "sans", 14, 20, "regular")
 text_style("body-strong", "sans", 14, 20, "medium")
 text_style("label", "sans", 13, 16, "medium")
+text_style("label-soft", "sans", 13, 16, "regular")
 text_style("caption", "sans", 12, 16, "regular")
 text_style("code", "mono", 13, 20, "regular")
 text_style("code-small", "mono", 12, 16, "regular")
@@ -284,6 +315,10 @@ comp("button.ghost", bg="color.bg.canvas", bg_hover="color.bg.hover",
      bg_active="color.bg.active", fg="color.text.primary")
 comp("button.danger", bg="color.action.danger.bg", bg_hover="color.action.danger.bg-hover", fg="color.action.danger.fg")
 comp("button.disabled", bg="color.bg.subtle", fg="color.text.disabled", border="color.border.disabled")
+comp("button.tinted", type="text.label-soft")
+for status in TINTS:
+    comp(f"button.tinted.{status}", bg=f"color.tint.{status}.bg", bg_hover=f"color.tint.{status}.bg-hover",
+         bg_active=f"color.tint.{status}.bg-active", fg=f"color.tint.{status}.fg")
 comp("icon-button", size_sm="control.sm", size_md="control.md", icon="size.16", radius="corner.control",
      fg="color.text.secondary", fg_hover="color.text.primary", bg_hover="color.bg.hover")
 comp("input", height="control.md", padding_inline="spacing.related", radius="corner.control", bg="color.bg.surface",
@@ -293,9 +328,11 @@ comp("input", height="control.md", padding_inline="spacing.related", radius="cor
 comp("search", icon="size.16", gap="spacing.control", width="size.320")
 comp("select", menu_bg="color.bg.overlay", menu_border="color.border.default", menu_radius="corner.card",
      menu_shadow="elevation.floating", option_height="control.md", option_bg_hover="color.bg.hover",
-     option_bg_selected="color.bg.selected", check="color.accent.default")
+     option_bg_selected="color.bg.selected", option_fg_selected="color.accent.on-selected",
+     check="color.accent.default")
 comp("time-range", height="control.md", radius="corner.control", border="color.border.strong",
-     segment_bg_selected="color.bg.selected", indicator="color.accent.default", type="text.label")
+     segment_bg_selected="color.bg.selected", segment_fg_selected="color.accent.on-selected",
+     indicator="color.accent.default", type="text.label", type_selected="text.label-soft")
 comp("filter-chip", height="control.sm", radius="corner.control", bg="color.bg.subtle", fg="color.text.primary",
      label="color.text.secondary", border="color.border.default", type="text.label")
 comp("slider", target="control.target-min", track_height="space.1", thumb="size.16", track="color.meter.track",
@@ -325,10 +362,12 @@ comp("log-row", height_compact="density.compact.row", height_default="density.de
 comp("metric-card", bg="color.bg.surface", border="color.border.default", radius="corner.card",
      padding="spacing.group", label="color.text.secondary", value="color.text.primary", value_type="text.metric",
      meter_track="color.meter.track", meter_fill="color.meter.fill", stale="color.status.stale.fg")
-comp("tabs", height="control.lg", gap="spacing.group", fg="color.text.secondary", fg_selected="color.text.primary",
-     bg_hover="color.bg.hover", indicator="color.accent.default", indicator_size="stroke.focus")
+comp("tabs", height="control.lg", gap="spacing.group", fg="color.text.secondary", fg_selected="color.accent.on-selected",
+     type_selected="text.label-soft", bg_hover="color.bg.hover", indicator="color.accent.default",
+     indicator_size="stroke.focus")
 comp("nav", width="layout.sidebar", item_height="control.md", bg="color.bg.canvas",
-     item_bg_selected="color.bg.selected", indicator="color.accent.default", border="color.border.default")
+     item_bg_selected="color.bg.selected", item_fg_selected="color.accent.on-selected",
+     type_selected="text.label-soft", indicator="color.accent.default", border="color.border.default")
 comp("banner", padding="spacing.related", gap="spacing.related", radius="corner.card", type="text.body",
      fg="color.text.primary")
 for kind in ("interrupted", "warning", "danger", "info", "stale"):
@@ -341,6 +380,11 @@ comp("error-state", padding="spacing.section", gap="spacing.related", radius="co
      bg="color.status.danger.bg", border="color.status.danger.border", icon="color.status.danger.fg",
      title="color.text.primary", body="color.text.secondary")
 comp("focus", ring="color.focus.ring", width="stroke.focus", offset="stroke.focus-offset")
+# An element that carries a status color uses it for its ring; neutral ones keep `focus.ring`.
+comp("focus", ring_success="color.status.success.fg", ring_warning="color.status.warning.fg",
+     ring_danger="color.status.danger.fg", ring_info="color.status.info.fg",
+     ring_interrupted="color.status.interrupted.fg", ring_fatal="color.severity.fatal.border",
+     ring_action_danger="color.action.danger.bg")
 
 
 # --- CSS --------------------------------------------------------------------
