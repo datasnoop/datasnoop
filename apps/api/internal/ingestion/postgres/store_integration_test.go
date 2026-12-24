@@ -61,9 +61,14 @@ func TestStorePersistOutcomes(t *testing.T) {
 		t.Fatalf("persisted operations = %d, err = %v; want 1", count, err)
 	}
 
-	if _, err := pool.Exec(context, "DROP TABLE logs"); err != nil {
-		t.Fatalf("drop logs table: %v", err)
+	if _, err := pool.Exec(context, "ALTER TABLE logs RENAME TO logs_unavailable"); err != nil {
+		t.Fatalf("make logs table unavailable: %v", err)
 	}
+	defer func() {
+		if _, err := pool.Exec(context, "ALTER TABLE logs_unavailable RENAME TO logs"); err != nil {
+			t.Errorf("restore logs table: %v", err)
+		}
+	}()
 	outcome = store.Persist(context, ingestion.Batch{Logs: []telemetry.Log{valid}})
 	if outcome.Failed == nil || outcome.Committed != 0 {
 		t.Fatalf("unexpected failed batch outcome: %+v", outcome)
