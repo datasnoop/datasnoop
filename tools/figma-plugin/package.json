@@ -1,5 +1,5 @@
 {
-  "name": "datasnoop-figma-plugin",
+  "name": "figma-plugin",
   "private": true,
   "scripts": {
     "build": "node build.js",
