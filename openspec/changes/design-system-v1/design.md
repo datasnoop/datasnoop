@@ -21,6 +21,7 @@ The Lounge is React, TypeScript and Vite with no CSS framework. `docs/product/vi
 - **Theme as a variant property** (chosen on 2026-12-24): `Component` variables can alias only one theme, so Dark variants bind them and Light variants bind the Light semantic variables directly. Rejected: a preview-only Light copy (not insertable) and a second file (two review rounds). A paid plan with variable modes could replace the property later.
 - **The plugin is versioned here**, in `tools/figma-plugin/` (chosen on 2026-12-24): it reads this repository's tokens and follows `DESIGN.md`, so they change together. Its only dependencies are optional development ones for type checking.
 - **Updates run in batches** (2026-12-24): adding the `Theme` property in one run failed in real Figma; the exact cause is unknown. Each run now writes about 150 variants without splitting a component set, and pages and deprecations wait for the last run. Batching can be turned off.
+- **Large records are split** (2026-12-24): Figma limits each stored plugin record to 100 kB, and the record of created items exceeded it when the library was upgraded. The plugin splits long records over several entries and still reads single ones.
 
 ## Risks / Trade-offs
 
