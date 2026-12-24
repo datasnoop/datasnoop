@@ -59,6 +59,9 @@ jobs:
         working-directory: apps/lounge
         run: npm ci
 
+      - name: Vet Go modules
+        run: go vet ./apps/api/... ./sdk/go/...
+
       - name: Run quality checks
         run: make quality
 

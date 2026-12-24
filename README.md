@@ -5,7 +5,7 @@ DataSnoop is an open-source, self-hosted observability platform designed for ind
 It aims to shorten the path from noticing a production incident to finding its likely cause without requiring users to assemble a fragmented monitoring stack, write a query language, or understand OpenTelemetry internals.
 
 > [!IMPORTANT]
-> DataSnoop is in early implementation. The repository contains validated product specifications, a runnable application scaffold, and a verified persistence foundation, but not yet a complete investigation product.
+> DataSnoop is in early implementation. The building blocks of the first investigation journey exist and are tested separately, but the journey does not yet work end to end. See [Project status](#project-status).
 
 ## The first investigation journey
 
@@ -40,6 +40,20 @@ DataSnoop is planned around five durable capabilities:
 - **Platform operations:** health diagnostics, ingestion visibility, and bounded telemetry retention.
 
 The Go SDK is a reference and dogfooding implementation, not a boundary around the target audience. OTLP compatibility is intended to keep the backend accessible to other language ecosystems, while future official SDKs provide simpler, idiomatic onboarding.
+
+## Deterministic incident demonstration
+
+Run the canonical single-service incident dataset with one command:
+
+```bash
+go run ./sdk/go/cmd/single-service-demo
+```
+
+It emits JSON Lines for a successful request, two correlated `/orders/:orderID`
+errors, the correlated structured log, and CPU, memory, and filesystem host measurements.
+The command only prints the dataset; it does not send it to DataSnoop.
+
+See [Go and direct-OTLP onboarding](docs/development/onboarding.md) for the one-shot SDK path and the advanced exporter path.
 
 ## Architecture principles
 
@@ -96,11 +110,13 @@ These are tracked as opportunities with explicit dependencies and resumption tri
 │   └── lounge/               React and TypeScript frontend
 ├── docs/
 │   ├── product/              Vision, principles, capabilities, and glossary
+│   ├── contracts/            External ingestion contract
 │   ├── decisions/            Architectural decision records
+│   ├── development/          Layout, workflow, onboarding, and workload guides
 │   └── roadmap/              Current state and deferred opportunities
 ├── openspec/
-    ├── config.yaml           OpenSpec context and artifact rules
-    ├── specs/                Archived durable behavior specifications
+│   ├── config.yaml           OpenSpec context and artifact rules
+│   ├── specs/                Durable behavior specifications
 │   └── changes/              Active change proposals and implementation plans
 └── sdk/go/                   Reference and dogfooding Go SDK
 ```
@@ -111,9 +127,10 @@ Start with these documents:
 2. [Product and engineering principles](docs/product/principles.md)
 3. [Capability map](docs/product/capability-map.md)
 4. [Current state](docs/roadmap/current.md)
-5. [Active OpenSpec proposal](openspec/changes/investigate-single-service-errors/proposal.md)
-6. [Technical design](openspec/changes/investigate-single-service-errors/design.md)
-7. [Implementation tasks](openspec/changes/investigate-single-service-errors/tasks.md)
+5. [Behavior specifications](openspec/specs/)
+6. [OTLP/gRPC ingestion contract](docs/contracts/otlp-grpc.md)
+7. [Architectural decisions](docs/decisions/)
+8. [Project layout](docs/development/layout.md)
 
 ## Development workflow
 
@@ -127,11 +144,18 @@ Each implementation iteration must:
 4. run the relevant validation;
 5. record evidence and the next step in persistent repository state.
 
-Validate the active plan with:
+List active changes, then validate every specification and change:
 
 ```bash
-openspec status --change investigate-single-service-errors
-openspec validate investigate-single-service-errors --strict
+openspec list
+openspec validate --all --strict
+```
+
+Run the code quality checks, and the database checks that need Docker:
+
+```bash
+make quality
+make integration-test
 ```
 
 All repository content and source code must be written in English. Agent-user interaction may use the user's preferred language.
@@ -141,4 +165,19 @@ Conventional Commits, pull-request expectations, and the mainline policy.
 
 ## Project status
 
-The first OpenSpec change, [`investigate-single-service-errors`](openspec/changes/investigate-single-service-errors/), has complete and strictly validated planning artifacts. Contracts, independent OTLP fixtures, the modular-monolith scaffold, normalized telemetry types, and transactional TimescaleDB persistence are implemented and verified. The authenticated OTLP receiver is the next increment.
+The investigation flow does not yet work end to end. These parts are implemented and tested separately:
+
+- the authenticated OTLP/gRPC receiver, normalization, and bounded ingestion;
+- TimescaleDB persistence, investigation queries, and scheduled retention;
+- a GraphQL boundary for endpoint summaries, and live delivery over server-sent events;
+- Go SDK bootstrap and HTTP instrumentation, which export operations over OTLP; and
+- the Lounge screens, which show hard-coded data.
+
+The main missing pieces are:
+
+- no server program connects these parts, so there is no DataSnoop process to run;
+- the Lounge does not read data from the API;
+- the Go SDK does not export logs or host measurements; and
+- GraphQL has no occurrence, correlated log, or host context queries.
+
+[Current state](docs/roadmap/current.md) lists all known gaps and the next item.
