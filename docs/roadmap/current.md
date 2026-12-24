@@ -31,11 +31,11 @@ Plan a vertical slice that lets an instrumented application send telemetry and l
 
 ## Next item
 
-Finish `investigate-errors-through-api`: open its pull request and confirm that `make quality` passes in CI, which completes task 4.1. Everything else in the change is implemented and verified locally. Then the maintainer reviews and archives it.
+Review and merge pull request #16 for `investigate-errors-through-api`, then record the verdict and archive the change. All its tasks are complete and CI passes.
 
 ### Order of following work
 
-1. `investigate-errors-through-api` (implemented; CI run pending).
+1. `investigate-errors-through-api` (in review).
 2. The Go SDK sends logs and host measurements.
 3. The Lounge shows real data, live delivery and onboarding diagnostics.
 4. Hardening against bad input and load: the known gaps not covered above.
@@ -466,5 +466,5 @@ Applying the visual identity to the Lounge, still with hard-coded data, runs in 
 - Added `scripts/verify-e2e.sh`, which builds the server and tests it under its own Compose project and a free port. The development database now listens only on the local machine.
 - Evidence: `make quality build integration-test` and `openspec validate investigate-errors-through-api --strict` passed locally; the end-to-end tests also passed with a race-instrumented server, and failed as expected when log attributes or retention authentication were deliberately removed; the `README.md` commands ran as written, and a request instrumented with the Go SDK appeared in the documented query.
 - Rebased onto the per-area CI: `make database-verify` now includes `make e2e-test`, so the CI database check runs it, and the script no longer repeats the database suites.
-- Open: task 4.1 also requires a CI run, which needs a push.
-- Next unit: the CI run, then the maintainer's review.
+- CI passed on pull request #16, including the database check that runs the end-to-end tests.
+- Next unit: the maintainer's review and merge of pull request #16, then the verdict and archive.
