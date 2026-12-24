@@ -423,7 +423,8 @@ Propose a follow-up change that makes the single-service investigation work end 
 - Evidence: the 28 open Dependabot alerts match the proposal's set, and the package in each alerted manifest is now patched or absent. Vet and unit tests with `GOWORK=off` in both modules, `make quality`, `make build`, `make integration-test`, the race tests, `npm ci`, and the Lounge tests, build and format check passed.
 - Open: `go list -m all` in the API still lists `go.opentelemetry.io/otel/sdk` and `otel/trace` at v1.44.0, below the v1.47.0 patch. gRPC v1.83.2 requires them, no API package or test compiles them, and no alert names them in the API manifest. The maintainer accepted this and narrowed task 2.3 to the module each alert names. Recheck these versions if the API starts using OpenTelemetry.
 - Advisories left open by scope: Go 1.26.4 standard library findings from `govulncheck` (fixed in releases up to 1.26.12), `golang.org/x/net` findings fixed in releases up to v0.64.0, and the moderate `semver` finding from `npm audit` (GHSA-rfgr-cjwv-66j6).
-- Next unit: open the pull request, and confirm after the merge that GitHub closed the 28 alerts (task 4.5).
+- Closure: merged as PR #9, GitHub reported no open Dependabot alerts afterwards, and the change was accepted and archived.
+- Next unit: the follow-up proposal under Next item; the advisories left open need a separate decision.
 
 ### 2026-12-24 — CI that runs only affected checks
 
