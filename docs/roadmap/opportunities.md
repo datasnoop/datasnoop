@@ -157,3 +157,15 @@ Items in this document are valid but outside the current outcome. Their presence
 **Dependencies:** an administrator identity and login; persisted keys stored only as hashes; a scope model that keeps read and ingestion access separate; a migration path from the configured tokens.
 
 **Resumption trigger:** an installation needs per-client revocation, attribution or restricted access, or the Lounge starts reading real data for more than one person.
+
+## Keeping telemetry through backend outages
+
+**State:** `deferred`
+
+**Motivation:** the Go SDK discards telemetry when its queue is full, when delivery keeps failing, or when the application stops before the queue is empty, so an outage can lose the evidence of an incident.
+
+**Why not now:** bounded memory and never blocking the application matter more for the first investigation journey, and drops are counted.
+
+**Dependencies:** a disk buffer with size and age limits; protection of sensitive data at rest; duplicate handling for logs and measurements, which have no identity today.
+
+**Resumption trigger:** users report missing telemetry around incidents, or drop counts are routinely above zero.
