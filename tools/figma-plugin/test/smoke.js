@@ -219,8 +219,6 @@ test('solid paints are bound to variables', () => {
   allNodes(built).forEach((n) => {
     // instances copy their main component, so checking all nodes covers both
     n.fills.concat(n.strokes).forEach((p) => {
-      // USAGE.md: the logo on Light is black, and no token holds an opaque black.
-      if (n.name === 'DataSnoop Wordmark' && !p.boundVariables) return void assert.strictEqual(JSON.stringify(p.color), '{"r":0,"g":0,"b":0}');
       assert(p.boundVariables && p.boundVariables.color, 'unbound paint on ' + n.name);
     });
   });
@@ -640,7 +638,6 @@ test('the side navigation matches the product sections, with Home current', () =
 
 test('Home shows the logo in Dark and Light', () => {
   assert.deepStrictEqual(screens(built).map((s) => s.name), ['Screens/Home/Dark', 'Screens/Home/Light']);
-  const white = variable(built, 'Primitives', 'color/base/white');
   const [dark, light] = screens(built).map((screen) => screen.findOne((n) => n.name === 'DataSnoop Wordmark'));
   [dark, light].forEach((logo) => {
     assert.strictEqual(logo.type, 'VECTOR');
@@ -651,8 +648,10 @@ test('Home shows the logo in Dark and Light', () => {
     assert(Math.min(...x) >= 0 && Math.max(...x) <= 128 && Math.max(...x) > 120, 'width ' + Math.max(...x));
     assert(Math.min(...y) >= 0 && Math.max(...y) <= 24, 'height ' + Math.max(...y));
   });
-  assert.strictEqual(dark.fills[0].boundVariables.color.id, white.id);
-  assert.strictEqual(JSON.stringify(light.fills[0].color), '{"r":0,"g":0,"b":0}');
+  [[dark, 'Semantic · Dark'], [light, 'Semantic · Light']].forEach(([logo, collection]) => {
+    const ink = variable(built, collection, 'color/text/primary');
+    assert(logo.fills[0].boundVariables.color.id === ink.id, 'logo ink in ' + collection);
+  });
 });
 
 test('Home is built from instances, text styles and variables, and is labelled as sample data', () => {

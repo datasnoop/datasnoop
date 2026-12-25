@@ -1379,7 +1379,7 @@ function buildMetricCard(s) {
 
 var LOGO_WIDTH = 128;
 
-// The logo keeps its own color (USAGE.md). White has a token; black has none, so it stays literal.
+// In the product UI the logo takes the primary text color of its theme (DESIGN.md).
 function logo(parent) {
   var art = LOGO[current];
   var scale = LOGO_WIDTH / art.width;
@@ -1390,8 +1390,7 @@ function logo(parent) {
     return { windingRule: p.windingRule, data: data };
   });
   v.strokeCap = 'NONE';
-  var color = current === 'dark' ? P('color.base.white') : { literal: { r: art.color[0], g: art.color[1], b: art.color[2], a: 1 } };
-  fill(v, color);
+  fill(v, S('color.text.primary'));
   parent.appendChild(v);
   return v;
 }

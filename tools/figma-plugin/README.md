@@ -140,7 +140,6 @@ In real Figma, check:
   Light). A component token change reaches Light variants only by running the plugin again.
 - No prototype interactions; states are variant properties.
 - Icons are simple placeholder shapes, not an icon set.
-- The black logo on Light has no variable: no token holds an opaque black.
 - Home is one fixed screen with sample data, not a screen generator. Several applications and alerts are not
   supported by the product yet.
 - New layers and variants are added next to their siblings; existing items are never reordered.
