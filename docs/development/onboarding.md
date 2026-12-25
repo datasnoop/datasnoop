@@ -42,9 +42,17 @@ Telemetry uses the environment `default`.
 
 ### Limits and failures
 
-The application is never blocked. Up to 2048 operations and 2048 logs wait for delivery; `client.Stats()` counts the records dropped by these limits, by failed exports, and by rejection. `Shutdown` returns an error when the flush did not finish in time or a record could not be delivered. Delivery errors are printed to standard error: `Bootstrap` sets the OpenTelemetry error handler so that they do not become exported logs.
+The application is never blocked. Up to 2048 operations and 2048 logs, with at most 16 MiB of log content, wait for delivery. `client.Stats()` counts the records dropped by these limits, by failed exports, by rejection, and after shutdown.
+
+`Shutdown` sends what is queued and returns an error when that did not finish in time or lost a record. It does not report records lost earlier, so check `client.Stats()` as well. When its deadline passes it stops delivery, and records whose delivery was not confirmed count as dropped. Delivery errors are printed to standard error: `Bootstrap` sets the OpenTelemetry error handler so that they do not become exported logs.
 
 A log record beyond the ingestion limits is shortened instead of rejected: groups become dotted keys, empty values are omitted, and long messages, values, and attribute lists are cut and marked with `datasnoop.truncated`. Your local log output is not changed.
+
+### Sensitive values in logs
+
+Logs leave your application, so redact values where they are defined. The SDK exports the form a type defines for itself: `slog.LogValuer`, then its text, JSON, or string method. Other values are exported as JSON, which honors field tags such as `json:"-"`. Prefer `slog.LogValuer`: a value nested in a structure is exported as JSON, which does not call its `String` method.
+
+Redaction configured on your own handler, such as `ReplaceAttr` in `slog.HandlerOptions`, changes only your local output, not what is sent to DataSnoop.
 
 With the server running, `DATASNOOP_INGESTION_TOKEN=local-ingestion-token go run ./sdk/go/cmd/single-service-demo` sends a sample incident.
 

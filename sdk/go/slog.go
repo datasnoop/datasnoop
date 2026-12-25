@@ -2,9 +2,12 @@ package datasnoop
 
 import (
 	"context"
+	"encoding"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"math"
+	"reflect"
 	"strings"
 	"time"
 
@@ -64,7 +67,7 @@ func (handler *logHandler) export(ctx context.Context, record slog.Record) {
 		collected.add(handler.prefix, attr)
 		return true
 	})
-	message, shortened := truncate(clean(record.Message), maxMessageBytes)
+	message, shortened := bounded(record.Message, maxMessageBytes)
 	collected.truncated = collected.truncated || shortened
 	if strings.TrimSpace(message) == "" {
 		message = emptyMessage
@@ -147,22 +150,18 @@ func (set *attributeSet) add(prefix string, attr slog.Attr) {
 		case value.Kind() == slog.KindAny && value.Any() == nil:
 			return
 		case value.Kind() == slog.KindAny:
-			if bytes, ok := value.Any().([]byte); ok {
-				text = string(bytes)
-			} else {
-				text = fmt.Sprint(value.Any())
-			}
+			text = describe(value.Any())
 		default:
 			text = value.String()
 		}
-		text, shortened := truncate(clean(text), maxValueBytes)
+		text, shortened := bounded(text, maxValueBytes)
 		set.truncated = set.truncated || shortened
 		if strings.TrimSpace(text) == "" {
 			return
 		}
 		converted = attribute.StringValue(text)
 	}
-	key, shortened := truncate(clean(prefix+attr.Key), maxKeyBytes)
+	key, shortened := bounded(prefix+attr.Key, maxKeyBytes)
 	set.truncated = set.truncated || shortened
 	if strings.TrimSpace(key) == "" {
 		key = "attribute"
@@ -190,6 +189,58 @@ func (set *attributeSet) limited() []attribute.KeyValue {
 	}
 	kept := set.values[:min(len(set.values), maxAttributes-1)]
 	return append(append([]attribute.KeyValue{}, kept...), attribute.Bool(truncatedKey, true))
+}
+
+// describe formats a value without exposing what its type hides. It uses the form
+// the type defines, or else JSON, which honors field tags. Like the slog handlers,
+// it reports a failure instead of the value and survives a panic.
+func describe(value any) (text string) {
+	defer func() {
+		if failure := recover(); failure != nil {
+			if pointer := reflect.ValueOf(value); pointer.Kind() == reflect.Pointer && pointer.IsNil() {
+				text = "<nil>"
+			} else {
+				text = fmt.Sprint("!PANIC: ", failure)
+			}
+		}
+	}()
+	switch typed := value.(type) {
+	case encoding.TextMarshaler:
+		encoded, err := typed.MarshalText()
+		if err != nil {
+			return "!ERROR:" + err.Error()
+		}
+		return string(encoded)
+	case json.Marshaler:
+		return describeJSON(value)
+	case error:
+		return typed.Error()
+	case fmt.Stringer:
+		return typed.String()
+	case []byte:
+		return string(typed)
+	}
+	if plain := reflect.ValueOf(value); plain.Kind() == reflect.String {
+		return plain.String()
+	}
+	return describeJSON(value)
+}
+
+func describeJSON(value any) string {
+	var encoded strings.Builder
+	encoder := json.NewEncoder(&encoded)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(value); err != nil {
+		return "!ERROR:" + err.Error()
+	}
+	return strings.TrimSuffix(encoded.String(), "\n")
+}
+
+// bounded returns a storable copy of text within a byte limit. The copy does not
+// keep a larger original in memory while the record waits for delivery.
+func bounded(text string, limit int) (string, bool) {
+	text, shortened := truncate(clean(text), limit)
+	return strings.Clone(text), shortened
 }
 
 // clean replaces what DataSnoop cannot store.

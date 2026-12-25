@@ -18,15 +18,18 @@ import (
 // maxLogBatchBytes keeps a log export below the 4 MiB message limit of ingestion.
 const maxLogBatchBytes = 3 << 20
 
-// Stats counts the records that the SDK did not deliver, because of its queue
-// limits, failed exports or rejection by DataSnoop.
+// maxQueuedLogBytes bounds the content of the logs that wait for delivery.
+const maxQueuedLogBytes = 16 << 20
+
+// Stats counts the records whose delivery was not confirmed, because of the
+// queue limits, failed exports, rejection by DataSnoop or shutdown.
 type Stats struct {
 	DroppedOperations, DroppedLogs, DroppedMeasurements uint64
 }
 
 // Stats returns the counts since Bootstrap.
 func (client *Client) Stats() Stats {
-	if client == nil || client.traces == nil {
+	if client == nil || client.spans == nil {
 		return Stats{}
 	}
 	return Stats{DroppedOperations: client.operations.count(), DroppedLogs: client.records.count(), DroppedMeasurements: client.measurements.count()}
@@ -36,22 +39,28 @@ func (client *Client) Stats() Stats {
 // The batch processors discard silently when full, so their queues are never
 // allowed to fill.
 type tally struct {
-	mutex             sync.Mutex
-	capacity, pending int
-	dropped           uint64
+	mutex                  sync.Mutex
+	capacity, byteCapacity int
+	pending, pendingBytes  int
+	dropped                uint64
+	// delivered and rejected describe the export in progress.
 	delivered, closed bool
+	rejected          int
 }
 
-func newTally(capacity int) *tally { return &tally{capacity: capacity} }
+func newTally(capacity, byteCapacity int) *tally {
+	return &tally{capacity: capacity, byteCapacity: byteCapacity}
+}
 
-func (tally *tally) admit(records int) bool {
+func (tally *tally) admit(records, bytes int) bool {
 	tally.mutex.Lock()
 	defer tally.mutex.Unlock()
-	if tally.closed || records > tally.capacity-tally.pending {
+	if tally.closed || records > tally.capacity-tally.pending || bytes > tally.byteCapacity-tally.pendingBytes {
 		tally.dropped += uint64(records)
 		return false
 	}
 	tally.pending += records
+	tally.pendingBytes += bytes
 	return true
 }
 
@@ -59,19 +68,22 @@ func (tally *tally) admit(records int) bool {
 func (tally *tally) begin() {
 	tally.mutex.Lock()
 	defer tally.mutex.Unlock()
-	tally.delivered = false
+	tally.delivered, tally.rejected = false, 0
 }
 
 // finish releases the records of an export. A delivered export returns an error
-// only for rejected records, which observe has already counted.
-func (tally *tally) finish(records int, err error) {
+// only for its rejected records.
+func (tally *tally) finish(records, bytes int, err error) {
 	tally.mutex.Lock()
 	defer tally.mutex.Unlock()
 	if tally.closed {
 		return
 	}
-	tally.pending = max(0, tally.pending-records)
-	if err != nil && !tally.delivered {
+	tally.pending -= records
+	tally.pendingBytes -= bytes
+	if tally.delivered {
+		tally.dropped += uint64(min(tally.rejected, records))
+	} else if err != nil {
 		tally.dropped += uint64(records)
 	}
 }
@@ -83,7 +95,7 @@ func (tally *tally) close() {
 	if !tally.closed {
 		tally.closed = true
 		tally.dropped += uint64(tally.pending)
-		tally.pending = 0
+		tally.pending, tally.pendingBytes = 0, 0
 	}
 }
 
@@ -109,9 +121,29 @@ func (tally *tally) observe(ctx context.Context, method string, request, reply a
 	}
 	tally.mutex.Lock()
 	defer tally.mutex.Unlock()
-	tally.delivered = true
-	tally.dropped += uint64(max(0, rejected))
+	tally.delivered, tally.rejected = true, int(max(0, rejected))
 	return nil
+}
+
+// exportContext keeps the deadline of an export but not its cancellation, because
+// the periodic reader cancels an export in progress when it shuts down. The
+// export stops when the lifetime of the client ends.
+func exportContext(ctx, lifetime context.Context) (context.Context, context.CancelFunc) {
+	detached, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	release := context.AfterFunc(lifetime, cancel)
+	stop := func() {
+		release()
+		cancel()
+	}
+	deadline, bounded := ctx.Deadline()
+	if !bounded {
+		return detached, stop
+	}
+	limited, expire := context.WithDeadline(detached, deadline)
+	return limited, func() {
+		expire()
+		stop()
+	}
 }
 
 type spanAdmission struct {
@@ -120,20 +152,23 @@ type spanAdmission struct {
 }
 
 func (processor *spanAdmission) OnEnd(span sdktrace.ReadOnlySpan) {
-	if span.SpanContext().IsSampled() && processor.tally.admit(1) {
+	if span.SpanContext().IsSampled() && processor.tally.admit(1, 0) {
 		processor.SpanProcessor.OnEnd(span)
 	}
 }
 
 type spanDelivery struct {
 	sdktrace.SpanExporter
-	tally *tally
+	tally    *tally
+	lifetime context.Context
 }
 
 func (exporter *spanDelivery) ExportSpans(ctx context.Context, spans []sdktrace.ReadOnlySpan) error {
+	ctx, cancel := exportContext(ctx, exporter.lifetime)
+	defer cancel()
 	exporter.tally.begin()
 	err := exporter.SpanExporter.ExportSpans(ctx, spans)
-	exporter.tally.finish(len(spans), err)
+	exporter.tally.finish(len(spans), 0, err)
 	return err
 }
 
@@ -143,7 +178,7 @@ type logAdmission struct {
 }
 
 func (processor *logAdmission) OnEmit(ctx context.Context, record *sdklog.Record) error {
-	if !processor.tally.admit(1) {
+	if !processor.tally.admit(1, recordBytes(record)) {
 		return nil
 	}
 	return processor.Processor.OnEmit(ctx, record)
@@ -151,11 +186,14 @@ func (processor *logAdmission) OnEmit(ctx context.Context, record *sdklog.Record
 
 type logDelivery struct {
 	sdklog.Exporter
-	tally *tally
+	tally    *tally
+	lifetime context.Context
 }
 
 // Export splits records into messages that ingestion accepts.
 func (exporter *logDelivery) Export(ctx context.Context, records []sdklog.Record) error {
+	ctx, cancel := exportContext(ctx, exporter.lifetime)
+	defer cancel()
 	var failure error
 	for start := 0; start < len(records); {
 		end, size := start, 0
@@ -169,7 +207,7 @@ func (exporter *logDelivery) Export(ctx context.Context, records []sdklog.Record
 		}
 		exporter.tally.begin()
 		err := exporter.Exporter.Export(ctx, records[start:end])
-		exporter.tally.finish(end-start, err)
+		exporter.tally.finish(end-start, size, err)
 		if err != nil {
 			failure = err
 		}
@@ -178,7 +216,8 @@ func (exporter *logDelivery) Export(ctx context.Context, records []sdklog.Record
 	return failure
 }
 
-// recordBytes estimates the encoded size of a record, rounding up.
+// recordBytes estimates the encoded size of a record, rounding up. Admission and
+// delivery must get the same result, so it depends only on the record content.
 func recordBytes(record *sdklog.Record) int {
 	const overhead = 32
 	size := 4*overhead + len(record.Body().AsString())
@@ -191,7 +230,8 @@ func recordBytes(record *sdklog.Record) int {
 
 type metricDelivery struct {
 	sdkmetric.Exporter
-	tally *tally
+	tally    *tally
+	lifetime context.Context
 }
 
 func (exporter *metricDelivery) Export(ctx context.Context, metrics *metricdata.ResourceMetrics) error {
@@ -207,11 +247,13 @@ func (exporter *metricDelivery) Export(ctx context.Context, metrics *metricdata.
 	if points == 0 {
 		return nil
 	}
-	if !exporter.tally.admit(points) {
+	if !exporter.tally.admit(points, 0) {
 		return nil
 	}
+	ctx, cancel := exportContext(ctx, exporter.lifetime)
+	defer cancel()
 	exporter.tally.begin()
 	err := exporter.Exporter.Export(ctx, metrics)
-	exporter.tally.finish(points, err)
+	exporter.tally.finish(points, 0, err)
 	return err
 }

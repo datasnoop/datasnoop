@@ -30,6 +30,10 @@ type backend struct {
 	address string
 	block   chan struct{}
 	reject  int64
+	// metricDelay holds each measurement export after metricArrived is closed.
+	metricDelay   time.Duration
+	metricArrived chan struct{}
+	arriveOnce    sync.Once
 
 	mutex     sync.Mutex
 	logs      []*logsv1.LogRecord
@@ -104,6 +108,10 @@ func (service logService) Export(ctx context.Context, request *collectorlogs.Exp
 }
 
 func (service metricService) Export(ctx context.Context, request *collectormetrics.ExportMetricsServiceRequest) (*collectormetrics.ExportMetricsServiceResponse, error) {
+	if service.metricArrived != nil {
+		service.arriveOnce.Do(func() { close(service.metricArrived) })
+		time.Sleep(service.metricDelay)
+	}
 	if err := service.wait(ctx); err != nil {
 		return nil, err
 	}

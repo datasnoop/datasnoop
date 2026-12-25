@@ -41,8 +41,10 @@ func run() error {
 	time.Sleep(time.Second)
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	if err := client.Shutdown(ctx); err != nil {
-		return errors.Join(err, fmt.Errorf("dropped: %+v", client.Stats()))
+	err = client.Shutdown(ctx)
+	// Shutdown reports its own flush; Stats also has what was lost before it.
+	if stats := client.Stats(); err != nil || stats != (datasnoop.Stats{}) {
+		return errors.Join(err, fmt.Errorf("telemetry was dropped: %+v", stats))
 	}
 	fmt.Println("Sent one successful and two failing requests of service checkout.")
 	return nil

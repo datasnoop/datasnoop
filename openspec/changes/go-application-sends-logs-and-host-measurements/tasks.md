@@ -22,3 +22,11 @@ Complexity: hard - concurrent bounded pipelines for three signals and a breaking
 
 - [x] 4.1 Update `README.md`, `docs/development/onboarding.md` and the known gaps in `docs/roadmap/current.md`; verify by running the documented commands as written.
 - [x] 4.2 Run `make quality` and `openspec validate go-application-sends-logs-and-host-measurements --strict`, and record the evidence in `docs/roadmap/current.md`.
+
+## 5. Review corrections
+
+- [x] 5.1 Copy adapted text, bound queued logs by size and bound routes and methods; verify with heap tests for large values, messages, paths and wide records against an unavailable backend.
+- [x] 5.2 Format values without exposing what their type hides; verify with text, JSON, string, tag, nested, failing and panicking values, and by comparing with the local JSON output.
+- [x] 5.3 Let measurements in flight finish, count telemetry during and after shutdown, count each record once and stop all work at the deadline; verify with a slow backend, concurrent requests, a blocked backend and a goroutine check.
+- [x] 5.4 Cover the unsupported host, and a second host of the same service end to end; make the demonstration fail when any record was dropped; correct `docs/development/onboarding.md`.
+- [x] 5.5 Run `make quality` and record the evidence in `docs/roadmap/current.md`.

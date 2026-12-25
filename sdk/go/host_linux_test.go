@@ -2,8 +2,10 @@ package datasnoop
 
 import (
 	"errors"
+	"log/slog"
 	"syscall"
 	"testing"
+	"time"
 )
 
 func TestHostSamplerDescribesTheWholeHost(t *testing.T) {
@@ -43,5 +45,26 @@ func requireReadings(t *testing.T, readings []hostReading, want map[string]float
 		if value, found := want[reading.name]; !found || value != reading.value {
 			t.Fatalf("reading %+v, want %v", reading, want)
 		}
+	}
+}
+
+func TestUnsupportedHostStillDeliversOperationsAndLogs(t *testing.T) {
+	received := startBackend(t, nil)
+	client := testClient(t, received.address, func(chosen *settings) {
+		chosen.hostInterval = 10 * time.Millisecond
+		chosen.sampler = &hostSampler{
+			readFile: func(string) ([]byte, error) { return nil, errors.New("unsupported") },
+			statfs:   func(string, *syscall.Statfs_t) error { return errors.New("unsupported") },
+		}
+	})
+	operate(client, slog.New(client.LogHandler(nil)))
+	time.Sleep(50 * time.Millisecond)
+	if err := shutdown(client, 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	received.mutex.Lock()
+	defer received.mutex.Unlock()
+	if len(received.logs) != 1 || received.spans != 1 || len(received.points) != 0 || client.Stats() != (Stats{}) {
+		t.Fatalf("logs = %d, operations = %d, measurements = %v, stats = %+v", len(received.logs), received.spans, received.points, client.Stats())
 	}
 }

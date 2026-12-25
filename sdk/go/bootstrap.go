@@ -37,13 +37,15 @@ type Config struct {
 
 // Client delivers the operations, logs and host measurements of an application.
 type Client struct {
-	traces  *sdktrace.TracerProvider
-	logs    *sdklog.LoggerProvider
+	spans   sdktrace.SpanProcessor
+	logs    sdklog.Processor
 	metrics *sdkmetric.MeterProvider
 	logger  otellog.Logger
 
 	operations, records, measurements *tally
 
+	// abandon ends the lifetime of every export.
+	abandon context.CancelFunc
 	stop    sync.Once
 	stopped error
 }
@@ -69,7 +71,13 @@ func bootstrap(ctx context.Context, config Config, settings settings) (*Client, 
 	if err != nil {
 		return nil, err
 	}
-	client := &Client{operations: newTally(settings.queueCapacity), records: newTally(settings.queueCapacity), measurements: newTally(math.MaxInt)}
+	client := &Client{
+		operations:   newTally(settings.queueCapacity, 0),
+		records:      newTally(settings.queueCapacity, maxQueuedLogBytes),
+		measurements: newTally(math.MaxInt, 0),
+	}
+	lifetime, abandon := context.WithCancel(context.Background())
+	client.abandon = abandon
 	headers := map[string]string{"x-datasnoop-token": config.Token}
 	transport := transportCredentials(endpoint)
 
@@ -97,24 +105,27 @@ func bootstrap(ctx context.Context, config Config, settings settings) (*Client, 
 	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) { fmt.Fprintln(os.Stderr, "DataSnoop:", err) }))
 
 	identity := hostResource(config.ServiceName)
-	client.traces = sdktrace.NewTracerProvider(sdktrace.WithResource(identity), sdktrace.WithSpanProcessor(&spanAdmission{
-		SpanProcessor: sdktrace.NewBatchSpanProcessor(&spanDelivery{SpanExporter: traceExporter, tally: client.operations},
+	client.spans = &spanAdmission{
+		SpanProcessor: sdktrace.NewBatchSpanProcessor(&spanDelivery{SpanExporter: traceExporter, tally: client.operations, lifetime: lifetime},
 			sdktrace.WithMaxQueueSize(settings.queueCapacity), sdktrace.WithMaxExportBatchSize(min(512, settings.queueCapacity))),
 		tally: client.operations,
-	}))
-	client.logs = sdklog.NewLoggerProvider(sdklog.WithResource(identity), sdklog.WithProcessor(&logAdmission{
-		Processor: sdklog.NewBatchProcessor(&logDelivery{Exporter: logExporter, tally: client.records},
+	}
+	client.logs = &logAdmission{
+		Processor: sdklog.NewBatchProcessor(&logDelivery{Exporter: logExporter, tally: client.records, lifetime: lifetime},
 			sdklog.WithMaxQueueSize(settings.queueCapacity), sdklog.WithExportMaxBatchSize(min(512, settings.queueCapacity))),
 		tally: client.records,
-	}))
-	client.logger = client.logs.Logger("datasnoop/slog")
+	}
+	// These two providers are never shut down: a stopped provider ignores records
+	// before admission can count them. Shutdown stops their processors instead.
+	client.logger = sdklog.NewLoggerProvider(sdklog.WithResource(identity), sdklog.WithProcessor(client.logs)).Logger("datasnoop/slog")
+	traces := sdktrace.NewTracerProvider(sdktrace.WithResource(identity), sdktrace.WithSpanProcessor(client.spans))
 	client.metrics = sdkmetric.NewMeterProvider(sdkmetric.WithResource(identity), sdkmetric.WithReader(sdkmetric.NewPeriodicReader(
-		&metricDelivery{Exporter: metricExporter, tally: client.measurements}, sdkmetric.WithInterval(settings.hostInterval))))
+		&metricDelivery{Exporter: metricExporter, tally: client.measurements, lifetime: lifetime}, sdkmetric.WithInterval(settings.hostInterval))))
 	if err := settings.sampler.register(client.metrics.Meter("datasnoop/host")); err != nil {
 		_ = client.Shutdown(ctx)
 		return nil, fmt.Errorf("collect host measurements: %w", err)
 	}
-	otel.SetTracerProvider(client.traces)
+	otel.SetTracerProvider(traces)
 	return client, nil
 }
 
@@ -129,10 +140,10 @@ func hostResource(serviceName string) *resource.Resource {
 }
 
 // Shutdown flushes queued telemetry until the context ends. It reports an error
-// when the flush did not finish or a record could not be delivered. Later calls
-// return the result of the first.
+// when the flush did not finish or lost a record; Stats also has earlier losses.
+// Later calls return the result of the first.
 func (client *Client) Shutdown(ctx context.Context) error {
-	if client == nil || client.traces == nil {
+	if client == nil || client.spans == nil {
 		return nil
 	}
 	client.stop.Do(func() { client.stopped = client.flush(ctx) })
@@ -141,7 +152,7 @@ func (client *Client) Shutdown(ctx context.Context) error {
 
 func (client *Client) flush(ctx context.Context) error {
 	before := client.Stats()
-	shutdowns := []func(context.Context) error{client.traces.Shutdown, client.logs.Shutdown, client.metrics.Shutdown}
+	shutdowns := []func(context.Context) error{client.spans.Shutdown, client.logs.Shutdown, client.metrics.Shutdown}
 	results := make(chan error, len(shutdowns))
 	for _, shutdown := range shutdowns {
 		go func() { results <- shutdown(ctx) }()
@@ -158,6 +169,7 @@ func (client *Client) flush(ctx context.Context) error {
 	client.operations.close()
 	client.records.close()
 	client.measurements.close()
+	client.abandon()
 	if err := errors.Join(failures...); err != nil {
 		return err
 	}

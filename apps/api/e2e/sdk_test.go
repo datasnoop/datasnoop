@@ -9,6 +9,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	commonv1 "go.opentelemetry.io/proto/otlp/common/v1"
+	resourcev1 "go.opentelemetry.io/proto/otlp/resource/v1"
 )
 
 // The demonstration is an application that uses only the Go SDK, so this covers
@@ -26,6 +29,11 @@ func TestGoApplicationSendsItsTelemetry(t *testing.T) {
 	if output, err := application.CombinedOutput(); err != nil {
 		t.Fatalf("run demonstration: %v\n%s", err, output)
 	}
+
+	// Another host of the same service reports at the same time.
+	server.sendCPUFrom(&resourcev1.Resource{Attributes: []*commonv1.KeyValue{
+		attribute("service.name", "checkout"), attribute("datasnoop.source.role", "monitored-service"), attribute("host.id", "another-host"),
+	}}, at, 0.5)
 
 	selection := around(at, map[string]any{"route": "/orders/:orderID"})
 	var occurrences occurrencesResult

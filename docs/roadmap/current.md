@@ -487,3 +487,10 @@ Applying the visual identity to the Lounge, still with hard-coded data, runs in 
 - The demonstration is now an application that sends the incident; the end-to-end tests run it against the server.
 - Evidence: `make quality`, `make build`, `make failure-injection-verify`, Windows and macOS builds of the SDK and `openspec validate --all --strict` passed; the `README.md` demonstration and endpoint query ran as written.
 - Next unit: the maintainer's review of pull request #18, then the verdict and archive.
+
+### 2026-12-25 — Review corrections for Go SDK delivery
+
+- An independent review found that queued logs kept the application's full original text in memory, that values redacted by their own type were exported raw, and that shutdown could cancel, lose or miscount telemetry.
+- Revised the spec, design and tasks of `go-application-sends-logs-and-host-measurements`, then corrected the SDK: queued logs are copied and limited to 16 MiB, values keep the redaction their type defines, and shutdown finishes deliveries in progress, stops at its deadline and counts everything else.
+- Evidence: the new regression tests failed on the previous code and pass now, also repeated under the race detector; `make quality` passed, with a second host in the end-to-end test.
+- Next unit: the maintainer's review of pull request #18, then the verdict and archive.
