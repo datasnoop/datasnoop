@@ -18,7 +18,7 @@ A Go application that bootstraps the SDK sends only HTTP operations. Its logs an
 - Querying logs that belong to no operation. The query API returns logs only with their occurrence; background logs are delivered and stored but not listed.
 - Real data in the Lounge, live delivery and onboarding diagnostics.
 - Host measurements on operating systems other than Linux. The SDK builds there and sends operations and logs.
-- A configurable deployment environment; telemetry keeps the `default` environment.
+- A deployment environment setting in the SDK configuration. Telemetry uses `default` unless the standard `OTEL_RESOURCE_ATTRIBUTES` variable names another.
 - Server-side ingestion limits and other hardening recorded in `docs/roadmap/current.md`.
 - HTTP streaming and connection hijacking in the SDK wrapper.
 

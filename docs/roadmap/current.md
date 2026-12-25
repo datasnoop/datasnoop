@@ -494,3 +494,10 @@ Applying the visual identity to the Lounge, still with hard-coded data, runs in 
 - Revised the spec, design and tasks of `go-application-sends-logs-and-host-measurements`, then corrected the SDK: queued logs are copied and limited to 16 MiB, values keep the redaction their type defines, and shutdown finishes deliveries in progress, stops at its deadline and counts everything else.
 - Evidence: the new regression tests failed on the previous code and pass now, also repeated under the race detector; `make quality` passed, with a second host in the end-to-end test.
 - Next unit: the maintainer's review of pull request #18, then the verdict and archive.
+
+### 2026-12-25 — Review details for Go SDK delivery
+
+- `Bootstrap` refuses service names that ingestion would reject, custom log levels are sent under a standard severity with the original kept as an attribute, and CPU is measured over at least one second.
+- Documented how the deployment environment is chosen.
+- Evidence: `make quality` passed, with tests for each detail.
+- Next unit: the maintainer's review of pull request #18, then the verdict and archive.

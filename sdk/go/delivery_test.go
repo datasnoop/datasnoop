@@ -405,3 +405,61 @@ func TestSecondShutdownSucceeds(t *testing.T) {
 		}
 	}
 }
+
+func TestLogHandlerSendsStandardSeverities(t *testing.T) {
+	received := startBackend(t, nil)
+	client := testClient(t, received.address, nil)
+	logger := slog.New(client.LogHandler(nil))
+	want := []struct {
+		level            slog.Level
+		severity, custom string
+	}{
+		{slog.LevelDebug - 4, "DEBUG", "DEBUG-4"}, {slog.LevelDebug, "DEBUG", ""}, {slog.LevelDebug + 1, "DEBUG", "DEBUG+1"},
+		{slog.LevelInfo, "INFO", ""}, {slog.LevelInfo + 2, "INFO", "INFO+2"}, {slog.LevelWarn, "WARN", ""},
+		{slog.LevelError, "ERROR", ""}, {slog.LevelError + 4, "ERROR", "ERROR+4"},
+	}
+	for _, test := range want {
+		logger.Log(context.Background(), test.level, "leveled")
+	}
+	if err := shutdown(client, 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	received.mutex.Lock()
+	defer received.mutex.Unlock()
+	if len(received.logs) != len(want) {
+		t.Fatalf("logs = %d", len(received.logs))
+	}
+	for index, test := range want {
+		record := received.logs[index]
+		if custom := attributesOf(record.GetAttributes())[levelKey]; record.GetSeverityText() != test.severity || custom != test.custom {
+			t.Errorf("level %s: severity = %s, original = %q", test.level, record.GetSeverityText(), custom)
+		}
+	}
+}
+
+func TestEnvironmentVariableNamesOnlyTheEnvironment(t *testing.T) {
+	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "deployment.environment.name=staging,service.name=other,host.id=other,datasnoop.source.role=other")
+	t.Setenv("OTEL_SERVICE_NAME", "other")
+	received := startBackend(t, nil)
+	client := testClient(t, received.address, nil)
+	operate(client, slog.New(client.LogHandler(nil)))
+	if err := shutdown(client, 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	hostname, _ := os.Hostname()
+	signals := 2
+	if newHostSampler().sample() != nil {
+		signals = 3
+	}
+	received.mutex.Lock()
+	defer received.mutex.Unlock()
+	if len(received.resources) != signals {
+		t.Fatalf("resources = %d, want %d", len(received.resources), signals)
+	}
+	for _, resource := range received.resources {
+		identity := attributesOf(resource.GetAttributes())
+		if identity["deployment.environment.name"] != "staging" || identity["service.name"] != "checkout" || identity["host.id"] != hostname || identity["datasnoop.source.role"] != "monitored-service" {
+			t.Fatalf("resource = %v", identity)
+		}
+	}
+}

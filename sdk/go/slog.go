@@ -24,6 +24,7 @@ const (
 	maxMessageBytes = 16 * 1024
 
 	truncatedKey = "datasnoop.truncated"
+	levelKey     = "datasnoop.level"
 	emptyMessage = "(empty message)"
 )
 
@@ -62,7 +63,12 @@ func (handler *logHandler) Handle(ctx context.Context, record slog.Record) error
 }
 
 func (handler *logHandler) export(ctx context.Context, record slog.Record) {
-	collected := attributeSet{values: append([]attribute.KeyValue{}, handler.attrs...), truncated: handler.truncated}
+	collected := attributeSet{truncated: handler.truncated}
+	severity := standardLevel(record.Level).String()
+	if original := record.Level.String(); original != severity {
+		collected.values = append(collected.values, attribute.String(levelKey, original))
+	}
+	collected.values = append(collected.values, handler.attrs...)
 	record.Attrs(func(attr slog.Attr) bool {
 		collected.add(handler.prefix, attr)
 		return true
@@ -80,10 +86,21 @@ func (handler *logHandler) export(ctx context.Context, record slog.Record) {
 	exported.SetTimestamp(timestamp)
 	// slog levels are offset from OTLP severity numbers by the value of Info.
 	exported.SetSeverity(otellog.Severity(min(max(int(record.Level)+int(otellog.SeverityInfo), 1), 24)))
-	exported.SetSeverityText(record.Level.String())
+	exported.SetSeverityText(severity)
 	exported.SetBody(attribute.StringValue(message))
 	exported.AddAttributes(collected.limited()...)
 	handler.logger.Emit(ctx, exported)
+}
+
+// standardLevel returns the standard level that covers level, because the query
+// API filters severity by its exact name.
+func standardLevel(level slog.Level) slog.Level {
+	for _, standard := range []slog.Level{slog.LevelError, slog.LevelWarn, slog.LevelInfo} {
+		if level >= standard {
+			return standard
+		}
+	}
+	return slog.LevelDebug
 }
 
 func (handler *logHandler) WithAttrs(attributes []slog.Attr) slog.Handler {

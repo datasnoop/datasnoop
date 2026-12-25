@@ -23,7 +23,7 @@ Alternative: call the OTLP protobuf services through the existing `Buffer`. It a
 Alternative: `Bootstrap` replaces `slog.Default`. Rejected: it changes application behavior that the developer did not ask for.
 
 ### 3. One resource for all providers
-`service.name`, `host.id`, `host.name` and `datasnoop.source.role=monitored-service`, built once. Both host values are the hostname.
+`service.name`, `host.id`, `host.name` and `datasnoop.source.role=monitored-service`, built once. Both host values are the hostname. `Bootstrap` refuses a service name that ingestion would reject. The providers also read `OTEL_RESOURCE_ATTRIBUTES`, which can name the environment but not replace these four values.
 
 Alternative: read `/etc/machine-id`. Rejected for now: it is absent in common minimal containers and cloned images can share it.
 
@@ -37,14 +37,14 @@ A record counts once: rejected records are added when their export finishes, and
 The log wrapper also splits a batch so that each message stays below the 4 MiB limit of ingestion, which would otherwise refuse the whole batch.
 
 ### 5. Adapt logs at the handler boundary
-Flatten groups into dotted keys; omit empty values; replace an empty message with `(empty message)`; replace NUL characters; format other values as described below; truncate message and values at byte limits on a valid UTF-8 boundary; keep the first attributes up to the limit minus one. When content is removed, add `datasnoop.truncated=true`. The downstream handler receives the original record. Severity text is the `slog` level name, which the query API filters by.
+Flatten groups into dotted keys; omit empty values; replace an empty message with `(empty message)`; replace NUL characters; format other values as described below; truncate message and values at byte limits on a valid UTF-8 boundary; keep the first attributes up to the limit minus one. When content is removed, add `datasnoop.truncated=true`. The downstream handler receives the original record. Severity text is one of the four standard `slog` level names, because the query API filters by exact text; a custom level such as `ERROR+4` is sent as `ERROR` with the original in `datasnoop.level`.
 
 Values of other types use the first form they define: text marshaler, JSON marshaler, error, string method, then JSON. JSON honors field tags, which `fmt` does not. A failure or panic is exported as a note, as the `slog` handlers do, never as the raw value.
 
 Alternative: ask the downstream handler for its output. Rejected: its format is unknown and it may be absent. Redaction configured only on that handler, such as `ReplaceAttr`, therefore does not reach the export; document it and recommend `slog.LogValuer`.
 
 ### 6. Read host resources from the kernel
-CPU from `/proc/stat` deltas, primed at bootstrap; memory from `MemTotal` and `MemAvailable` in `/proc/meminfo`; filesystem from `statfs("/")`. Collect every 15 seconds and once during shutdown, which gives several points inside the five-minute context window. Linux readers sit behind a build constraint; other systems report nothing.
+CPU from `/proc/stat` deltas over at least one second, primed at bootstrap, because the kernel counts in steps of about 10 ms and a shorter interval gives noise; memory from `MemTotal` and `MemAvailable` in `/proc/meminfo`; filesystem from `statfs("/")`. Collect every 15 seconds and once during shutdown, which gives several points inside the five-minute context window. Linux readers sit behind a build constraint; other systems report nothing.
 
 ### 7. The demonstration is the end-to-end probe
 `cmd/single-service-demo` serves an instrumented handler, sends it a successful and two failing requests, waits long enough for one CPU delta and shuts down. It reads endpoint and token from the environment. The end-to-end tests build and run it against the server, then query the result.

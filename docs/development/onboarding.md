@@ -34,11 +34,13 @@ The endpoint scheme decides how the credential and telemetry travel:
 
 - **Operations:** each request served by the `datasnoop.HTTP` handler.
 - **Logs:** records written through `client.LogHandler`, which also passes them unchanged to the handler you give it. Log with the request context, as in `logger.ErrorContext(request.Context(), ...)`, or the record is not correlated with its operation. The query API returns logs only with their operation, so other records are stored but not listed.
-- **Host measurements:** CPU, memory, and filesystem of the whole host, every 15 seconds and at shutdown, on Linux. Nothing else is needed after `Bootstrap`. Other systems send operations and logs.
+- **Host measurements:** CPU, memory, and filesystem of the whole host, every 15 seconds and at shutdown, on Linux. CPU needs at least one second since its last measurement. Nothing else is needed after `Bootstrap`. Other systems send operations and logs.
 
 The hostname identifies the host. In a container the measurements describe the machine while the hostname is the container identifier, so a redeployment appears as a new host.
 
-Telemetry uses the environment `default`.
+Telemetry uses the environment `default`. To name another, set the standard variable `OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=staging` before the application starts. It cannot replace the service or host.
+
+Filter logs by the severities `DEBUG`, `INFO`, `WARN`, and `ERROR`. A custom level is sent as the standard level below it, with the original in the attribute `datasnoop.level`: `ERROR+4` is found under `ERROR`.
 
 ### Limits and failures
 

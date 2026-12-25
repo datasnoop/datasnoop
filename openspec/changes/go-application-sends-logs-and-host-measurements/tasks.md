@@ -30,3 +30,11 @@ Complexity: hard - concurrent bounded pipelines for three signals and a breaking
 - [x] 5.3 Let measurements in flight finish, count telemetry during and after shutdown, count each record once and stop all work at the deadline; verify with a slow backend, concurrent requests, a blocked backend and a goroutine check.
 - [x] 5.4 Cover the unsupported host, and a second host of the same service end to end; make the demonstration fail when any record was dropped; correct `docs/development/onboarding.md`.
 - [x] 5.5 Run `make quality` and record the evidence in `docs/roadmap/current.md`.
+
+## 6. Review details
+
+- [x] 6.1 Refuse unusable service names; verify with too long, NUL and invalid UTF-8 names and with one at the limit.
+- [x] 6.2 Send custom levels under a standard severity; verify each range and that standard levels gain no attribute.
+- [x] 6.3 Omit CPU for intervals under one second without losing the baseline; verify with a controlled clock.
+- [x] 6.4 Document how the environment is chosen; verify that `OTEL_RESOURCE_ATTRIBUTES` sets it for all three signals and cannot replace the service or host.
+- [x] 6.5 Run `make quality` and record the evidence in `docs/roadmap/current.md`.

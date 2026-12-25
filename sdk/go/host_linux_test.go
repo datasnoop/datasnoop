@@ -9,8 +9,10 @@ import (
 )
 
 func TestHostSamplerDescribesTheWholeHost(t *testing.T) {
+	now := time.Unix(1000, 0)
 	stat := "cpu  100 0 0 100 0 0 0 0 0 0\ncpu0 1 1 1 1\n"
 	sampler := &hostSampler{
+		now: func() time.Time { return now },
 		readFile: func(path string) ([]byte, error) {
 			if path == "/proc/stat" {
 				return []byte(stat), nil
@@ -24,12 +26,18 @@ func TestHostSamplerDescribesTheWholeHost(t *testing.T) {
 
 	// Three quarters of the ticks since the first sample were busy.
 	stat = "cpu  400 0 0 150 50 0 0 0 999 0\n"
+	now = now.Add(minimumCPUInterval - time.Millisecond)
+	requireReadings(t, sampler.sample(), want)
+
+	// The short interval above must not replace the first reading.
+	now = now.Add(time.Millisecond)
 	want["system.cpu.utilization"] = 0.75
 	requireReadings(t, sampler.sample(), want)
 }
 
 func TestHostSamplerOmitsWhatItCannotRead(t *testing.T) {
 	sampler := &hostSampler{
+		now:      time.Now,
 		readFile: func(string) ([]byte, error) { return nil, errors.New("unsupported") },
 		statfs:   func(string, *syscall.Statfs_t) error { return errors.New("unsupported") },
 	}
@@ -53,6 +61,7 @@ func TestUnsupportedHostStillDeliversOperationsAndLogs(t *testing.T) {
 	client := testClient(t, received.address, func(chosen *settings) {
 		chosen.hostInterval = 10 * time.Millisecond
 		chosen.sampler = &hostSampler{
+			now:      time.Now,
 			readFile: func(string) ([]byte, error) { return nil, errors.New("unsupported") },
 			statfs:   func(string, *syscall.Statfs_t) error { return errors.New("unsupported") },
 		}

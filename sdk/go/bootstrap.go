@@ -192,6 +192,12 @@ func validateConfig(config Config) (*url.URL, error) {
 	if strings.TrimSpace(config.ServiceName) == "" {
 		return nil, errors.New("DataSnoop service name is required")
 	}
+	if len(config.ServiceName) > maxKeyBytes {
+		return nil, fmt.Errorf("DataSnoop service name must have at most %d bytes", maxKeyBytes)
+	}
+	if clean(config.ServiceName) != config.ServiceName {
+		return nil, errors.New("DataSnoop service name must be valid UTF-8 without NUL characters")
+	}
 	if strings.TrimSpace(config.Token) == "" {
 		return nil, errors.New("DataSnoop credential is required")
 	}

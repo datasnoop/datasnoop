@@ -6,32 +6,40 @@ import (
 	"strconv"
 	"sync"
 	"syscall"
+	"time"
 )
+
+// minimumCPUInterval is the shortest interval that gives a meaningful CPU value,
+// because the kernel counts time in steps of about 10 ms.
+const minimumCPUInterval = time.Second
 
 // hostSampler reads the resources of the whole host, not of this process.
 type hostSampler struct {
+	now      func() time.Time
 	readFile func(string) ([]byte, error)
 	statfs   func(string, *syscall.Statfs_t) error
 
 	mutex       sync.Mutex
 	total, idle uint64
+	cpuReadAt   time.Time
 }
 
 func newHostSampler() *hostSampler {
-	return &hostSampler{readFile: os.ReadFile, statfs: syscall.Statfs}
+	return &hostSampler{now: time.Now, readFile: os.ReadFile, statfs: syscall.Statfs}
 }
 
-// sample omits what it cannot read. CPU needs a previous sample.
+// sample omits what it cannot read. CPU needs an earlier reading.
 func (sampler *hostSampler) sample() []hostReading {
 	sampler.mutex.Lock()
 	defer sampler.mutex.Unlock()
 	readings := make([]hostReading, 0, 4)
-	if total, idle, ok := sampler.cpu(); ok {
+	now := sampler.now()
+	if total, idle, ok := sampler.cpu(); ok && (sampler.cpuReadAt.IsZero() || now.Sub(sampler.cpuReadAt) >= minimumCPUInterval) {
 		if sampler.total > 0 && total > sampler.total && idle >= sampler.idle {
 			busy := 1 - float64(idle-sampler.idle)/float64(total-sampler.total)
 			readings = append(readings, hostReading{"system.cpu.utilization", "1", min(max(busy, 0), 1)})
 		}
-		sampler.total, sampler.idle = total, idle
+		sampler.total, sampler.idle, sampler.cpuReadAt = total, idle, now
 	}
 	if total, available, ok := sampler.memory(); ok {
 		used := total - available

@@ -15,6 +15,10 @@ The Go SDK SHALL deliver the records of its structured logging integration to Da
 - **WHEN** a record has an empty value, or a message, value or attribute count above the documented ingestion limits
 - **THEN** the SDK delivers the record adapted to those limits, marks that it was adapted when content was removed, and leaves the application's local log output unchanged
 
+#### Scenario: Custom severity level
+- **WHEN** the application logs at a level between or beyond the standard ones
+- **THEN** filtering by the nearest standard severity at or below it, or by the lowest one, returns the log, and the log also states its original level
+
 ### Requirement: Automatic host measurement delivery
 The Go SDK SHALL collect and deliver host measurements periodically after bootstrap without further setup, and SHALL stop when it is shut down.
 
@@ -69,3 +73,20 @@ The Go SDK MUST bound the memory of queued telemetry by size as well as by recor
 #### Scenario: Large content while the backend is unavailable
 - **WHEN** the application keeps logging large values or serving very long paths while the backend is unavailable
 - **THEN** queued telemetry stays within its documented size limit and records beyond it are counted as discarded
+
+## MODIFIED Requirements
+
+### Requirement: Opinionated bootstrap
+The Go SDK SHALL let an application configure service identity, endpoint and credential through a single documented bootstrap flow without requiring the user to construct OpenTelemetry providers or exporters.
+
+#### Scenario: Application starts with minimum configuration
+- **WHEN** a developer supplies a service name, DataSnoop endpoint and valid credential
+- **THEN** the SDK configures the supported telemetry pipeline and reports that it is ready to export
+
+#### Scenario: Required configuration is invalid
+- **WHEN** bootstrap receives a missing service name or malformed endpoint
+- **THEN** it returns an actionable configuration error before instrumented traffic is processed
+
+#### Scenario: Service name that ingestion would reject
+- **WHEN** bootstrap receives a service name that is too long or contains text ingestion cannot store
+- **THEN** it returns an actionable configuration error instead of sending telemetry that is always rejected
