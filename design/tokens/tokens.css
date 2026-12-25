@@ -860,6 +860,7 @@
   --ds-error-state-icon: var(--ds-color-status-danger-fg);
   --ds-error-state-title: var(--ds-color-text-primary);
   --ds-error-state-body: var(--ds-color-text-secondary);
+  --ds-logo-fg: var(--ds-color-text-primary);
   --ds-focus-ring: var(--ds-color-focus-ring);
   --ds-focus-width: var(--ds-stroke-focus);
   --ds-focus-offset: var(--ds-stroke-focus-offset);

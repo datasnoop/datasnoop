@@ -1,6 +1,11 @@
 # DataSnoop logo usage
 
-The logo is monochrome. Brand colors are not defined here.
+The logo is monochrome. It never takes an accent, severity or status color, and brand colors are
+not defined here.
+
+- Standalone logo files are pure black or pure white.
+- In the product UI, the logo takes the primary text color of the active theme. Inline the SVG,
+  remove its fixed `fill` attributes, fill it with `currentColor` and set `color: var(--ds-logo-fg)`.
 
 ## Files
 
@@ -11,6 +16,7 @@ The logo is monochrome. Brand colors are not defined here.
 | Mark on light / dark, 32 px and up | `datasnoop-mark-black.svg` / `-white.svg` |
 | Mark below 32 px | `datasnoop-mark-small-black.svg` / `-white.svg` |
 | App icon | `datasnoop-app-icon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `maskable-512.png` |
+| Source of the 16 and 32 px raster favicons (small cut on a tile) | `datasnoop-app-icon-small.svg` |
 | Favicon, tab sizes (small cut) | `favicon.svg`, `favicon-16.png`, `favicon-32.png` |
 | Favicon, 48 px (regular eye) | `favicon-48.png` |
 | Favicon bundle (16, 32, 48) | `favicon.ico` |
@@ -22,6 +28,10 @@ survives at small sizes.
 
 Sizes are CSS or layout pixels. `favicon-32.png` is the high-density rendering of a 16 px tab
 icon, so it uses the small cut, like `favicon.svg`.
+
+The raster favicons are a white mark on a black tile. `favicon-16.png` and `favicon-32.png` are
+rendered from `datasnoop-app-icon-small.svg`, `favicon-48.png` from `datasnoop-app-icon.svg`, and
+`favicon.ico` bundles the three.
 
 ## Clear space
 
@@ -48,6 +58,6 @@ Print minimums have not been tested.
 
 ## Web notes
 
-`favicon.svg` turns white in a dark color scheme. The ICO and PNG favicons are black on
-transparent, so they have low contrast on dark browser chrome in clients that ignore the SVG.
+`favicon.svg` turns white in a dark color scheme. The ICO and PNG favicons carry their own black
+tile, so the mark stays legible on light and dark tab bars in clients that ignore the SVG.
 The paths in `head-snippet.html` and `site.webmanifest` assume the files are served from `/`.
