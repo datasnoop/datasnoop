@@ -473,3 +473,10 @@ Applying the visual identity to the Lounge, still with hard-coded data, runs in 
 - Merged as pull request #16. The maintainer accepted `investigate-errors-through-api`, its requirements are in `openspec/specs/`, and the change is archived.
 - A static security review of the merged changes found no high or medium severity vulnerabilities. It excluded denial of service and general hardening.
 - Next unit: the follow-up proposal under Next item.
+
+### 2026-12-25 — Go SDK logs and host measurements proposed
+
+- Proposed `go-application-sends-logs-and-host-measurements`: the Go SDK delivers logs and host measurements by itself, visible on the occurrence they belong to.
+- The proposal breaks the unreleased SDK API and leaves listing logs without an operation out of scope.
+- Evidence: `openspec validate go-application-sends-logs-and-host-measurements --strict` passed. No application code changed.
+- Next unit: the maintainer's review of the proposal, then task 1.1.
