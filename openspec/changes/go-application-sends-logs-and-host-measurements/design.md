@@ -28,10 +28,12 @@ Alternative: `Bootstrap` replaces `slog.Default`. Rejected: it changes applicati
 Alternative: read `/etc/machine-id`. Rejected for now: it is absent in common minimal containers and cloned images can share it.
 
 ### 4. Count drops with bounded admission
-The batch processors discard silently when full. A thin processor admits at most a fixed number of pending records, counts the refused ones, and forwards the rest to a batch processor whose queue is at least that large. An exporter wrapper releases them and counts those whose export failed. This replaces `Buffer`. Failed measurement exports are counted by the same exporter wrapper.
+The batch processors discard silently when full. A thin processor admits at most a fixed number of pending records, counts the refused ones, and forwards the rest to a batch processor whose queue is at least that large. An exporter wrapper releases them and counts those whose export failed. This replaces `Buffer`. Failed measurement exports are counted by the same exporter wrapper. The exporters report a partial success as an error, so a gRPC interceptor reads the rejected count from each response, and the wrapper counts a whole batch only when no response was accepted.
+
+The log wrapper also splits a batch so that each message stays below the 4 MiB limit of ingestion, which would otherwise refuse the whole batch.
 
 ### 5. Adapt logs at the handler boundary
-Flatten groups into dotted keys; omit empty values; replace NUL characters; format non-scalar values as text; truncate message and values at byte limits on a valid UTF-8 boundary; keep the first attributes up to the limit minus one. When content is removed, add `datasnoop.truncated=true`. The downstream handler receives the original record. Severity text is the `slog` level name, which the query API filters by.
+Flatten groups into dotted keys; omit empty values; replace an empty message with `(empty message)`; replace NUL characters; format non-scalar values as text; truncate message and values at byte limits on a valid UTF-8 boundary; keep the first attributes up to the limit minus one. When content is removed, add `datasnoop.truncated=true`. The downstream handler receives the original record. Severity text is the `slog` level name, which the query API filters by.
 
 ### 6. Read host resources from the kernel
 CPU from `/proc/stat` deltas, primed at bootstrap; memory from `MemTotal` and `MemAvailable` in `/proc/meminfo`; filesystem from `statfs("/")`. Collect every 15 seconds and once during shutdown, which gives several points inside the five-minute context window. Linux readers sit behind a build constraint; other systems report nothing.

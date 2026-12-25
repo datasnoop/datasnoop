@@ -19,4 +19,5 @@ address="$(compose port database 5432)"
 export DATASNOOP_TEST_DATABASE_URL="postgres://datasnoop:datasnoop@127.0.0.1:${address##*:}/datasnoop_test?sslmode=disable"
 
 go build -o "$work_directory/datasnoop" ./apps/api/cmd/datasnoop
-DATASNOOP_E2E_SERVER="$work_directory/datasnoop" go test -count=1 -tags e2e ./apps/api/e2e
+go build -o "$work_directory/demo" ./sdk/go/cmd/single-service-demo
+DATASNOOP_E2E_SERVER="$work_directory/datasnoop" DATASNOOP_E2E_DEMO="$work_directory/demo" go test -count=1 -tags e2e ./apps/api/e2e

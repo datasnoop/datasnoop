@@ -1,7 +1,7 @@
 .PHONY: build test unit-test contract-test integration-test race-test fuzz-seed-test frontend-test system-smoke architecture-check format-check go-format-check openspec-validate migration-verify index-verify persistence-verify database-verify e2e-test demo-verify workload-verify workload-report-verify failure-injection-verify token-check token-drift-check figma-check quality-go quality-lounge quality-design quality
 
 build:
-	go build ./apps/api/... ./sdk/go/ && cd apps/lounge && npm run build
+	go build ./apps/api/... ./sdk/go/... && cd apps/lounge && npm run build
 
 test: unit-test contract-test frontend-test
 
@@ -43,8 +43,8 @@ index-verify:
 persistence-verify:
 	bash scripts/verify-persistence.sh
 
-demo-verify:
-	go test ./sdk/go -run TestDemonstrationProducesCanonicalIncidentDataset
+# The end-to-end tests run the demonstration application against the server.
+demo-verify: e2e-test
 
 workload-verify:
 	go test ./apps/api/internal/workload

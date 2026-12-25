@@ -9,7 +9,7 @@ import (
 )
 
 func TestBootstrapAcceptsMinimumConfiguration(t *testing.T) {
-	client, err := datasnoop.Bootstrap(context.Background(), datasnoop.Config{ServiceName: "checkout", Endpoint: "http://127.0.0.1:4317", Token: "test-token"})
+	client, err := datasnoop.Bootstrap(context.Background(), datasnoop.Config{ServiceName: "checkout", Endpoint: "http://" + startReceiver(t).address, Token: "test-token"})
 	if err != nil {
 		t.Fatalf("bootstrap: %v", err)
 	}
