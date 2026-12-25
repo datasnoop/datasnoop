@@ -54,6 +54,7 @@ Applying the visual identity to the Lounge, still with hard-coded data, runs in 
 - Queries and ingestion share one database connection pool.
 - The SDK HTTP wrapper hides streaming and hijacking.
 - The SDK identifies a host by its hostname, which changes when a container is redeployed.
+- In a container, the SDK measures CPU and memory of the whole machine, not against the limits of the container.
 - No decision covers how browser users authenticate to the Lounge and live delivery (follow-up in ADR 0008).
 - The repository has no license.
 - The documented export deadline, message size limit, concurrency limit and retry delay are not enforced by the receiver.
