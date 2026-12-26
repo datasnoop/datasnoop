@@ -48,9 +48,13 @@ The brand accent SHALL NOT be confusable with any severity or status color.
 - **WHEN** a primary action appears next to success, warning or error signals
 - **THEN** the action is not read as a status
 
-### Requirement: Two typefaces with defined roles
-The interface SHALL use Inter for interface text and one openly licensed monospace for logs, identifiers, routes and numeric data.
+### Requirement: Typefaces with defined roles
+The interface SHALL use Inter for interface text and one openly licensed monospace for logs, identifiers, routes and numeric data. An openly licensed display face MAY be used for page titles only.
 
 #### Scenario: Numeric column
 - **WHEN** durations or counts are listed in a table
 - **THEN** digits have equal width and align vertically
+
+#### Scenario: Page title
+- **WHEN** a screen shows its title
+- **THEN** only the title uses the display face
