@@ -31,7 +31,7 @@ Plan a vertical slice that lets an instrumented application send telemetry and l
 
 ## Next item
 
-Review and accept `go-application-sends-logs-and-host-measurements`, which is implemented.
+Propose a change that makes the Lounge show real data, with live delivery and onboarding diagnostics.
 
 ### Order of following work
 
@@ -502,3 +502,9 @@ Applying the visual identity to the Lounge, still with hard-coded data, runs in 
 - Documented how the deployment environment is chosen.
 - Evidence: `make quality` passed, with tests for each detail.
 - Next unit: the maintainer's review of pull request #18, then the verdict and archive.
+
+### 2026-12-26 — Go SDK logs and host measurements accepted
+
+- The maintainer accepted `go-application-sends-logs-and-host-measurements` after it merged in pull request #18. Its requirements were synced to `go-instrumentation` and `host-monitoring`, and the change was archived.
+- Evidence: `openspec validate --all --strict` passed.
+- Next unit: the follow-up proposal under Next item.
