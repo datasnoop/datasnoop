@@ -114,9 +114,10 @@ for px in (8, 12, 16, 20, 24, 28, 32, 36, 40, 56, 224, 320, 480, 1440):
     P[f"size.{px}"] = dim(px)
 P["font.family.sans"] = tok("fontFamily", ["Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"])
 P["font.family.mono"] = tok("fontFamily", ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"])
-for px in (12, 13, 14, 16, 20, 24):
+P["font.family.display"] = tok("fontFamily", ["Archivo Black", "Inter", "system-ui", "sans-serif"])
+for px in (12, 13, 14, 16, 18, 20, 24, 28, 36):
     P[f"font.size.{px}"] = dim(px)
-for px in (16, 20, 24, 28, 32):
+for px in (16, 20, 24, 28, 32, 36, 40):
     P[f"font.line-height.{px}"] = dim(px)
 for n, w in {"regular": 400, "medium": 500, "semibold": 600}.items():
     P[f"font.weight.{n}"] = tok("fontWeight", w)
@@ -236,6 +237,7 @@ def text_style(name, family, size, line, weight, tracking="none"):
         "lineHeight": ref(f"font.line-height.{line}")})
 
 
+text_style("page-title", "display", 36, 40, "regular")
 text_style("display", "sans", 24, 32, "semibold", "tight")
 text_style("title", "sans", 20, 28, "semibold", "tight")
 text_style("heading", "sans", 16, 24, "semibold")
@@ -246,7 +248,9 @@ text_style("label-soft", "sans", 13, 16, "regular")
 text_style("caption", "sans", 12, 16, "regular")
 text_style("code", "mono", 13, 20, "regular")
 text_style("code-small", "mono", 12, 16, "regular")
+text_style("code-large", "mono", 18, 24, "regular")
 text_style("metric", "mono", 24, 32, "medium")
+text_style("metric-large", "mono", 28, 36, "medium")
 for n, s in {"tight": "1", "control": "2", "related": "3", "group": "4", "section": "6", "region": "8"}.items():
     SHARED[f"spacing.{n}"] = alias("dimension", f"space.{s}")
 SHARED["corner.tag"] = alias("dimension", "radius.sm")
@@ -367,7 +371,7 @@ comp("metric-card", bg="color.bg.surface", border="color.border.default", radius
 comp("tabs", height="control.lg", gap="spacing.group", fg="color.text.secondary", fg_selected="color.accent.on-selected",
      type_selected="text.label-soft", bg_hover="color.bg.hover", indicator="color.accent.default",
      indicator_size="stroke.focus")
-comp("nav", width="layout.sidebar", item_height="control.md", bg="color.bg.canvas",
+comp("nav", width="layout.sidebar", item_height="control.md", bg="color.bg.surface",
      item_bg_selected="color.bg.selected", item_fg_selected="color.accent.on-selected",
      type_selected="text.label-soft", indicator="color.accent.default", border="color.border.default")
 comp("banner", padding="spacing.related", gap="spacing.related", radius="corner.card", type="text.body",

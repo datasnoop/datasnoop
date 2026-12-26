@@ -20,10 +20,23 @@ function createMock(options) {
   const created = [];
   const state = { closed: null, writes: 0, history: [], previews: [], progress: [], errorText: null };
   // Every assignment on a document object is counted, so tests can prove a run wrote nothing.
+  // As in Figma, instances follow their component: each write inside a component marks it changed,
+  // and each write inside an instance is an override that later changes leave alone.
+  let following = false;
+  function changed(node) {
+    for (let n = node; n; n = n.parent) {
+      if (n.type === 'COMPONENT') n._revision = (n._revision || 0) + 1;
+    }
+  }
   const tracked = {
     set(target, key, value) {
-      if (key !== '_loaded') state.writes++;
-      return Reflect.set(target, key, value);
+      if (following || key === '_loaded' || key === '_revision') return Reflect.set(target, key, value);
+      state.writes++;
+      if (target._source) target._overrides.add(key.replace(/^_/, ''));
+      changed(target.parent);
+      const done = Reflect.set(target, key, value);
+      changed(target.type === 'COMPONENT' ? target : target.parent);
+      return done;
     }
   };
   let done;
@@ -46,7 +59,11 @@ function createMock(options) {
       state.writes++;
       this.pluginData[k] = v;
     }
-    getPluginData(k) { return this.pluginData[k] || ''; }
+    // Instances and their layers inherit the plugin data of what they were made from.
+    getPluginData(k) {
+      if (k in this.pluginData) return this.pluginData[k];
+      return this._source ? this._source.getPluginData(k) : '';
+    }
   }
 
   class Node extends Base {
@@ -73,6 +90,7 @@ function createMock(options) {
     }
     get children() {
       if (!this._children) return undefined;
+      if (this.mainComponentRef) follow(this);
       assert(this.type !== 'PAGE' || this._loaded || this === figma.currentPage, 'page read before loadAsync');
       return this._children;
     }
@@ -95,6 +113,9 @@ function createMock(options) {
       assert(w >= 0.01 && h >= 0.01, 'invalid size ' + w + 'x' + h + ' on ' + this.name);
       this.width = w;
       this.height = h;
+      // Figma fixes both sizes of an auto layout node that is resized.
+      if (this.primaryAxisSizingMode === 'AUTO') this.primaryAxisSizingMode = 'FIXED';
+      if (this.counterAxisSizingMode === 'AUTO') this.counterAxisSizingMode = 'FIXED';
     }
     set layoutPositioning(v) {
       assert(v !== 'ABSOLUTE' || (this.parent && this.parent.layoutMode !== 'NONE'), 'ABSOLUTE needs auto layout parent');
@@ -115,7 +136,7 @@ function createMock(options) {
     }
     findAll(predicate) {
       const out = [];
-      const walk = (n) => (n._children || []).forEach((c) => {
+      const walk = (n) => ((n.mainComponentRef ? n.children : n._children) || []).forEach((c) => {
         if (!predicate || predicate(c)) out.push(c);
         walk(c);
       });
@@ -153,27 +174,89 @@ function createMock(options) {
     }
   }
 
-  function clone(source, type) {
-    const node = source.type === 'TEXT' ? new Text() : new Node(type || source.type, source.name);
+  const OWN_FIELDS = ['id', 'type', 'parent', '_children', '_defs', 'pluginData', 'removed', 'description', 'values',
+    'mainComponentRef', 'componentProperties', '_loaded', '_revision', '_seen', '_source', '_overrides', 'x', 'y'];
+
+  // Copies every field of `source` that the copy has not overridden.
+  function copyFields(source, node) {
     for (const key of Object.keys(source)) {
-      if (['id', 'type', 'parent', '_children', '_defs', 'pluginData', 'removed', 'description', 'values',
-        'mainComponentRef'].includes(key)) continue;
-      if (typeof source[key] === 'function') continue;
+      if (OWN_FIELDS.includes(key) || typeof source[key] === 'function') continue;
+      if (node._overrides.has(key.replace(/^_/, ''))) continue;
       const value = source[key];
       node[key] = value && typeof value === 'object' && !Array.isArray(value) ? Object.assign({}, value) : value;
     }
-    (source._children || []).forEach((child) => {
+  }
+
+  // A layer of an instance, made from the layer `source` of its component.
+  function clone(source, type) {
+    const node = source.type === 'TEXT' ? new Text() : new Node(type || source.type, source.name);
+    const was = following;
+    following = true;
+    node._source = source;
+    node._overrides = new Set();
+    copyFields(source, node);
+    node.x = source.x;
+    node.y = source.y;
+    (source.children || []).forEach((child) => {
       const copy = clone(child, child.type);
       copy.parent = node;
       node._children.push(copy);
     });
     if (source.type === 'INSTANCE') instanceMethods(node, source.mainComponentRef);
+    following = was;
     return node;
+  }
+
+  // Brings the layers below `copy` up to date with `source`, matching them by name and order.
+  function followChildren(source, copy) {
+    const byName = (list) => {
+      const seen = {};
+      return list.map((n) => {
+        seen[n.name] = (seen[n.name] || 0) + 1;
+        return [n.name + '#' + seen[n.name], n];
+      });
+    };
+    const old = new Map(byName(copy._children));
+    copy._children = byName(source.children || []).map(([key, from]) => {
+      let child = old.get(key);
+      if (child && child.type === from.type) {
+        child._source = from;
+        copyFields(from, child);
+        if (child.type === 'INSTANCE') child.mainComponentRef = from.mainComponentRef;
+        if (child._children) followChildren(from, child);
+      } else child = clone(from, from.type);
+      child.parent = copy;
+      return child;
+    });
+  }
+
+  // Changes to a component, or to the components placed inside it.
+  function revision(node) {
+    const own = node.type === 'INSTANCE' ? revision(node.mainComponentRef) : node._revision || 0;
+    return (node._children || []).reduce((sum, child) => sum + revision(child), own);
+  }
+
+  function follow(instance) {
+    // An instance inside another one follows through the outer one.
+    for (let n = instance.parent; n; n = n.parent) if (n.type === 'INSTANCE') return;
+    const main = instance.mainComponentRef;
+    const now = revision(main);
+    if (instance._seen === now) return;
+    const was = following;
+    following = true;
+    instance._seen = now;
+    // The instance's own name, place and visibility are not the component's.
+    const own = ['name', 'visible', 'layoutAlign', 'layoutPositioning'];
+    own.forEach((key) => instance._overrides.add(key.replace(/^_/, '')));
+    copyFields(main, instance);
+    followChildren(main, instance);
+    following = was;
   }
 
   const propertyOwner = (c) => (c.parent && c.parent.type === 'COMPONENT_SET' ? c.parent : c);
 
   function instanceMethods(i, main) {
+    i._seen = revision(main);
     i.mainComponentRef = main;
     i.values = {};
     i.getMainComponentAsync = async () => i.mainComponentRef;
@@ -198,6 +281,8 @@ function createMock(options) {
     };
     i.swapComponent = (component) => {
       const next = clone(component, 'INSTANCE');
+      i._source = component;
+      i._seen = revision(component);
       i._children = next._children;
       i._children.forEach((c) => { c.parent = i; });
       i.mainComponentRef = component;
@@ -305,8 +390,10 @@ function createMock(options) {
     },
     async listAvailableFontsAsync() {
       const fonts = [];
-      ['Inter', 'JetBrains Mono'].filter((f) => f !== opts.missingFont).forEach((family) => {
-        ['Regular', 'Medium', family === 'Inter' ? 'Semi Bold' : 'SemiBold'].forEach((style) => {
+      ['Inter', 'JetBrains Mono', 'Archivo Black'].filter((f) => f !== opts.missingFont).forEach((family) => {
+        const styles = family === 'Archivo Black' ? ['Regular'] :
+          ['Regular', 'Medium', family === 'Inter' ? 'Semi Bold' : 'SemiBold'];
+        styles.forEach((style) => {
           fonts.push({ fontName: { family, style } });
         });
       });

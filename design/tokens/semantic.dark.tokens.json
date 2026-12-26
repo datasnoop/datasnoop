@@ -392,6 +392,16 @@
     }
   },
   "text": {
+    "page-title": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.display}",
+        "fontSize": "{font.size.36}",
+        "fontWeight": "{font.weight.regular}",
+        "letterSpacing": "{font.tracking.none}",
+        "lineHeight": "{font.line-height.40}"
+      }
+    },
     "display": {
       "$type": "typography",
       "$value": {
@@ -492,6 +502,16 @@
         "lineHeight": "{font.line-height.16}"
       }
     },
+    "code-large": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.mono}",
+        "fontSize": "{font.size.18}",
+        "fontWeight": "{font.weight.regular}",
+        "letterSpacing": "{font.tracking.none}",
+        "lineHeight": "{font.line-height.24}"
+      }
+    },
     "metric": {
       "$type": "typography",
       "$value": {
@@ -500,6 +520,16 @@
         "fontWeight": "{font.weight.medium}",
         "letterSpacing": "{font.tracking.none}",
         "lineHeight": "{font.line-height.32}"
+      }
+    },
+    "metric-large": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.mono}",
+        "fontSize": "{font.size.28}",
+        "fontWeight": "{font.weight.medium}",
+        "letterSpacing": "{font.tracking.none}",
+        "lineHeight": "{font.line-height.36}"
       }
     }
   },

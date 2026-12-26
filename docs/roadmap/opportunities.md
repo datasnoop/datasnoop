@@ -170,14 +170,12 @@ Items in this document are valid but outside the current outcome. Their presence
 
 **Resumption trigger:** users report missing telemetry around incidents, or drop counts are routinely above zero.
 
-## Logo color wording in `DESIGN.md`
+## Appearance preferences
 
-**State:** `deferred`
+**Motivation:** let each user choose how the Lounge looks: Dark, Light or system theme, and the trend chart style (segmented or solid).
 
-**Motivation:** `DESIGN.md` says the logo is black or white, but in the product UI it now takes the primary text color of the active theme through the `logo.fg` token. The design contract should state the same rule as [the logo usage guide](../../design/logo/final/USAGE.md).
+**Reason for deferral:** the Lounge has no user accounts or preferences screen yet, and every chart style must be built and checked in both themes.
 
-**Why not now:** the Lounge identity work is editing `DESIGN.md`, and the Lounge does not draw the logo yet.
+**Dependencies:** user accounts or a stored local preference; a Preferences screen.
 
-**Dependencies:** the Lounge identity work merged to `main`.
-
-**Resumption trigger:** the Lounge identity work is merged.
+**Resumption trigger:** the Preferences screen is designed, or users ask for a different look.
