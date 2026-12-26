@@ -1,0 +1,538 @@
+type: collection.insomnia.rest/5.0
+# Request collection for a local DataSnoop server. See README.md in this folder.
+schema_version: "5.1"
+name: DataSnoop
+meta:
+  id: wrk_datasnoop
+collection:
+  - name: Send telemetry
+    meta:
+      id: fld_datasnoop_send
+      sortKey: 1
+      description: "Select the .proto file and the method in each request before sending it. See README.md."
+    children:
+      - name: Send operations
+        meta:
+          id: greq_datasnoop_traces
+          sortKey: 1
+          description: "Three requests to one endpoint, two of them failed, and one to another endpoint."
+        url: "{{ _.grpc_url }}"
+        metadata:
+          - name: x-datasnoop-token
+            value: "{{ _.ingestion_token }}"
+        protoMethodName: /opentelemetry.proto.collector.trace.v1.TraceService/Export
+        reflectionApi:
+          enabled: false
+        body:
+          text: |-
+            {
+              "resource_spans": [
+                {
+                  "resource": {
+                    "attributes": [
+                      { "key": "service.name", "value": {"string_value": "{{ _.service }}"} },
+                      { "key": "deployment.environment.name", "value": {"string_value": "{{ _.deployment_environment }}"} },
+                      { "key": "host.id", "value": {"string_value": "{{ _.host_id }}"} },
+                      { "key": "host.name", "value": {"string_value": "insomnia-host"} },
+                      { "key": "datasnoop.source.role", "value": {"string_value": "monitored-service"} }
+                    ]
+                  },
+                  "scope_spans": [
+                    {
+                      "spans": [
+                        {
+                          "trace_id": "{{ _.trace_id_base64 }}",
+                          "span_id": "{{ _.span_id_base64 }}",
+                          "parent_span_id": "ASNFZ4mrze8=",
+                          "name": "GET {{ _.route }}",
+                          "kind": "SPAN_KIND_SERVER",
+                          "start_time_unix_nano": "{% now 'millis', '' %}000000",
+                          "end_time_unix_nano": "{% now 'millis', '' %}999999",
+                          "attributes": [
+                            { "key": "http.request.method", "value": {"string_value": "GET"} },
+                            { "key": "http.route", "value": {"string_value": "{{ _.route }}"} },
+                            { "key": "http.response.status_code", "value": {"int_value": "500"} },
+                            { "key": "order.id", "value": {"string_value": "42"} }
+                          ]
+                        },
+                        {
+                          "trace_id": "{{ _.trace_id_base64 }}",
+                          "span_id": "ssPU5fYHGCk=",
+                          "parent_span_id": "ASNFZ4mrze8=",
+                          "name": "GET {{ _.route }}",
+                          "kind": "SPAN_KIND_SERVER",
+                          "start_time_unix_nano": "{% now 'millis', '' %}000000",
+                          "end_time_unix_nano": "{% now 'millis', '' %}999999",
+                          "attributes": [
+                            { "key": "http.request.method", "value": {"string_value": "GET"} },
+                            { "key": "http.route", "value": {"string_value": "{{ _.route }}"} },
+                            { "key": "http.response.status_code", "value": {"int_value": "500"} }
+                          ]
+                        },
+                        {
+                          "trace_id": "{{ _.trace_id_base64 }}",
+                          "span_id": "w9Tl9gcYKTo=",
+                          "name": "GET {{ _.route }}",
+                          "kind": "SPAN_KIND_SERVER",
+                          "start_time_unix_nano": "{% now 'millis', '' %}000000",
+                          "end_time_unix_nano": "{% now 'millis', '' %}999999",
+                          "attributes": [
+                            { "key": "http.request.method", "value": {"string_value": "GET"} },
+                            { "key": "http.route", "value": {"string_value": "{{ _.route }}"} },
+                            { "key": "http.response.status_code", "value": {"int_value": "200"} }
+                          ]
+                        },
+                        {
+                          "trace_id": "{{ _.trace_id_base64 }}",
+                          "span_id": "1OX2BxgpOks=",
+                          "name": "GET /health",
+                          "kind": "SPAN_KIND_SERVER",
+                          "start_time_unix_nano": "{% now 'millis', '' %}000000",
+                          "end_time_unix_nano": "{% now 'millis', '' %}999999",
+                          "attributes": [
+                            { "key": "http.request.method", "value": {"string_value": "GET"} },
+                            { "key": "http.route", "value": {"string_value": "/health"} },
+                            { "key": "http.response.status_code", "value": {"int_value": "200"} }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+      - name: Send logs
+        meta:
+          id: greq_datasnoop_logs
+          sortKey: 2
+          description: "Logs of the first failed operation."
+        url: "{{ _.grpc_url }}"
+        metadata:
+          - name: x-datasnoop-token
+            value: "{{ _.ingestion_token }}"
+        protoMethodName: /opentelemetry.proto.collector.logs.v1.LogsService/Export
+        reflectionApi:
+          enabled: false
+        body:
+          text: |-
+            {
+              "resource_logs": [
+                {
+                  "resource": {
+                    "attributes": [
+                      { "key": "service.name", "value": {"string_value": "{{ _.service }}"} },
+                      { "key": "deployment.environment.name", "value": {"string_value": "{{ _.deployment_environment }}"} },
+                      { "key": "host.id", "value": {"string_value": "{{ _.host_id }}"} },
+                      { "key": "host.name", "value": {"string_value": "insomnia-host"} },
+                      { "key": "datasnoop.source.role", "value": {"string_value": "monitored-service"} }
+                    ]
+                  },
+                  "scope_logs": [
+                    {
+                      "log_records": [
+                        {
+                          "time_unix_nano": "{% now 'millis', '' %}500000",
+                          "severity_text": "INFO",
+                          "body": { "string_value": "payment started" },
+                          "attributes": [{"key": "provider", "value": {"string_value": "example"}}],
+                          "trace_id": "{{ _.trace_id_base64 }}",
+                          "span_id": "{{ _.span_id_base64 }}"
+                        },
+                        {
+                          "time_unix_nano": "{% now 'millis', '' %}500000",
+                          "severity_text": "ERROR",
+                          "body": { "string_value": "payment failed" },
+                          "attributes": [{"key": "provider", "value": {"string_value": "example"}}],
+                          "trace_id": "{{ _.trace_id_base64 }}",
+                          "span_id": "{{ _.span_id_base64 }}"
+                        },
+                        {
+                          "time_unix_nano": "{% now 'millis', '' %}500000",
+                          "severity_text": "ERROR",
+                          "body": { "string_value": "order was not completed" },
+                          "attributes": [{"key": "order.id", "value": {"string_value": "42"}}],
+                          "trace_id": "{{ _.trace_id_base64 }}",
+                          "span_id": "{{ _.span_id_base64 }}"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+      - name: Send host measurements
+        meta:
+          id: greq_datasnoop_metrics
+          sortKey: 3
+          description: "Send them within five minutes of the operations, or the failed operation has no host context."
+        url: "{{ _.grpc_url }}"
+        metadata:
+          - name: x-datasnoop-token
+            value: "{{ _.ingestion_token }}"
+        protoMethodName: /opentelemetry.proto.collector.metrics.v1.MetricsService/Export
+        reflectionApi:
+          enabled: false
+        body:
+          text: |-
+            {
+              "resource_metrics": [
+                {
+                  "resource": {
+                    "attributes": [
+                      { "key": "service.name", "value": {"string_value": "{{ _.service }}"} },
+                      { "key": "deployment.environment.name", "value": {"string_value": "{{ _.deployment_environment }}"} },
+                      { "key": "host.id", "value": {"string_value": "{{ _.host_id }}"} },
+                      { "key": "host.name", "value": {"string_value": "insomnia-host"} },
+                      { "key": "datasnoop.source.role", "value": {"string_value": "monitored-service"} }
+                    ]
+                  },
+                  "scope_metrics": [
+                    {
+                      "metrics": [
+                        {
+                          "name": "system.cpu.utilization",
+                          "unit": "1",
+                          "gauge": {
+                            "data_points": [
+                              {
+                                "time_unix_nano": "{% now 'millis', '' %}000000",
+                                "as_double": 0.9,
+                                "attributes": [{"key": "example", "value": {"string_value": "true"}}]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "system.memory.utilization",
+                          "unit": "1",
+                          "gauge": {
+                            "data_points": [
+                              {
+                                "time_unix_nano": "{% now 'millis', '' %}000000",
+                                "as_double": 0.7,
+                                "attributes": [{"key": "example", "value": {"string_value": "true"}}]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "system.filesystem.utilization",
+                          "unit": "1",
+                          "gauge": {
+                            "data_points": [
+                              {
+                                "time_unix_nano": "{% now 'millis', '' %}000000",
+                                "as_double": 0.4,
+                                "attributes": [{"key": "example", "value": {"string_value": "true"}}]
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+  - name: Investigate
+    meta:
+      id: fld_datasnoop_investigate
+      sortKey: 2
+      description: "Send the telemetry first."
+    children:
+      - name: List endpoints
+        meta:
+          id: req_datasnoop_endpoints
+          sortKey: 1
+          description: "Endpoints with most errors first."
+        url: "{{ _.http_url }}/graphql"
+        method: POST
+        headers:
+          - name: Content-Type
+            value: application/json
+          - name: Authorization
+            value: "Bearer {{ _.query_token }}"
+        body:
+          mimeType: application/graphql
+          text: |-
+            {
+              "query": "query Endpoints($service: String!, $environment: String!, $from: String!, $to: String!) {\n  endpoints(service: $service, environment: $environment, from: $from, to: $to) {\n    items { route requests errors averageDurationMs }\n    nextCursor\n  }\n}",
+              "variables": {
+                "service": "{{ _.service }}",
+                "environment": "{{ _.deployment_environment }}",
+                "from": "{{ _.window_start }}",
+                "to": "{{ _.window_end }}"
+              }
+            }
+      - name: List endpoints, second page
+        meta:
+          id: req_datasnoop_endpoints_page
+          sortKey: 2
+          description: "after is the nextCursor of the previous page."
+        url: "{{ _.http_url }}/graphql"
+        method: POST
+        headers:
+          - name: Content-Type
+            value: application/json
+          - name: Authorization
+            value: "Bearer {{ _.query_token }}"
+        body:
+          mimeType: application/graphql
+          text: |-
+            {
+              "query": "query EndpointsPage($service: String!, $environment: String!, $from: String!, $to: String!, $first: Int, $after: String) {\n  endpoints(service: $service, environment: $environment, from: $from, to: $to, first: $first, after: $after) {\n    items { route requests errors averageDurationMs }\n    nextCursor\n  }\n}",
+              "variables": {
+                "service": "{{ _.service }}",
+                "environment": "{{ _.deployment_environment }}",
+                "from": "{{ _.window_start }}",
+                "to": "{{ _.window_end }}",
+                "first": 1,
+                "after": "1"
+              }
+            }
+      - name: List failed operations
+        meta:
+          id: req_datasnoop_occurrences
+          sortKey: 3
+          description: "Errors of one endpoint, newest first."
+        url: "{{ _.http_url }}/graphql"
+        method: POST
+        headers:
+          - name: Content-Type
+            value: application/json
+          - name: Authorization
+            value: "Bearer {{ _.query_token }}"
+        body:
+          mimeType: application/graphql
+          text: |-
+            {
+              "query": "query Occurrences($service: String!, $environment: String!, $from: String!, $to: String!, $route: String!) {\n  occurrences(service: $service, environment: $environment, from: $from, to: $to, route: $route) {\n    items { traceId spanId parentSpanId route method status startedAt durationMs }\n    nextCursor\n  }\n}",
+              "variables": {
+                "service": "{{ _.service }}",
+                "environment": "{{ _.deployment_environment }}",
+                "from": "{{ _.window_start }}",
+                "to": "{{ _.window_end }}",
+                "route": "{{ _.route }}"
+              }
+            }
+      - name: List failed operations with one status, second page
+        meta:
+          id: req_datasnoop_occurrences_page
+          sortKey: 4
+        url: "{{ _.http_url }}/graphql"
+        method: POST
+        headers:
+          - name: Content-Type
+            value: application/json
+          - name: Authorization
+            value: "Bearer {{ _.query_token }}"
+        body:
+          mimeType: application/graphql
+          text: |-
+            {
+              "query": "query OccurrencesPage($service: String!, $environment: String!, $from: String!, $to: String!, $route: String!, $status: Int, $first: Int, $after: String) {\n  occurrences(service: $service, environment: $environment, from: $from, to: $to, route: $route, status: $status, first: $first, after: $after) {\n    items { traceId spanId parentSpanId route method status startedAt durationMs }\n    nextCursor\n  }\n}",
+              "variables": {
+                "service": "{{ _.service }}",
+                "environment": "{{ _.deployment_environment }}",
+                "from": "{{ _.window_start }}",
+                "to": "{{ _.window_end }}",
+                "route": "{{ _.route }}",
+                "status": 500,
+                "first": 1,
+                "after": "1"
+              }
+            }
+      - name: Open the failed operation
+        meta:
+          id: req_datasnoop_occurrence
+          sortKey: 5
+          description: "The operation with its attributes, host, logs and host measurements."
+        url: "{{ _.http_url }}/graphql"
+        method: POST
+        headers:
+          - name: Content-Type
+            value: application/json
+          - name: Authorization
+            value: "Bearer {{ _.query_token }}"
+        body:
+          mimeType: application/graphql
+          text: |-
+            {
+              "query": "query Occurrence($service: String!, $environment: String!, $from: String!, $to: String!, $traceId: String!, $spanId: String!) {\n  occurrence(service: $service, environment: $environment, from: $from, to: $to, traceId: $traceId, spanId: $spanId) {\n    traceId spanId parentSpanId route method status startedAt durationMs\n    attributes { key value }\n    host { id name }\n    logs {\n      items { timestamp severity message attributes { key value } }\n      nextCursor\n    }\n    hostContext {\n      state\n      hosts { id name measurements { name unit value timestamp attributes { key value } } }\n      nextCursor\n    }\n  }\n}",
+              "variables": {
+                "service": "{{ _.service }}",
+                "environment": "{{ _.deployment_environment }}",
+                "from": "{{ _.window_start }}",
+                "to": "{{ _.window_end }}",
+                "traceId": "{{ _.trace_id }}",
+                "spanId": "{{ _.span_id }}"
+              }
+            }
+      - name: Open the failed operation, more error logs and measurements
+        meta:
+          id: req_datasnoop_occurrence_page
+          sortKey: 6
+          description: "Logs with one severity, and the second page of logs and measurements."
+        url: "{{ _.http_url }}/graphql"
+        method: POST
+        headers:
+          - name: Content-Type
+            value: application/json
+          - name: Authorization
+            value: "Bearer {{ _.query_token }}"
+        body:
+          mimeType: application/graphql
+          text: |-
+            {
+              "query": "query OccurrencePage($service: String!, $environment: String!, $from: String!, $to: String!, $traceId: String!, $spanId: String!, $severity: String, $first: Int, $after: String) {\n  occurrence(service: $service, environment: $environment, from: $from, to: $to, traceId: $traceId, spanId: $spanId) {\n    route method status startedAt durationMs\n    logs(severity: $severity, first: $first, after: $after) {\n      items { timestamp severity message attributes { key value } }\n      nextCursor\n    }\n    hostContext(first: $first, after: $after) {\n      state\n      hosts { id name measurements { name unit value timestamp attributes { key value } } }\n      nextCursor\n    }\n  }\n}",
+              "variables": {
+                "service": "{{ _.service }}",
+                "environment": "{{ _.deployment_environment }}",
+                "from": "{{ _.window_start }}",
+                "to": "{{ _.window_end }}",
+                "traceId": "{{ _.trace_id }}",
+                "spanId": "{{ _.span_id }}",
+                "severity": "ERROR",
+                "first": 1,
+                "after": "1"
+              }
+            }
+  - name: Operate
+    meta:
+      id: fld_datasnoop_operate
+      sortKey: 3
+    children:
+      - name: Show ingestion outcomes
+        meta:
+          id: req_datasnoop_diagnostics
+          sortKey: 1
+          description: "Counts since the server started."
+        url: "{{ _.http_url }}/graphql"
+        method: POST
+        headers:
+          - name: Content-Type
+            value: application/json
+          - name: Authorization
+            value: "Bearer {{ _.query_token }}"
+        body:
+          mimeType: application/graphql
+          text: |-
+            { "query": "query Diagnostics {\n  platformDiagnostics { restartId accepted rejected throttled dropped }\n}" }
+      - name: Show retention
+        meta:
+          id: req_datasnoop_retention
+          sortKey: 2
+        url: "{{ _.http_url }}/retention"
+        method: GET
+        headers:
+          - name: Authorization
+            value: "Bearer {{ _.query_token }}"
+      - name: Check liveness
+        meta:
+          id: req_datasnoop_live
+          sortKey: 3
+          description: "Needs no token."
+        url: "{{ _.http_url }}/health/live"
+        method: GET
+      - name: Check readiness
+        meta:
+          id: req_datasnoop_ready
+          sortKey: 4
+          description: "Needs no token. Fails while the database is unavailable."
+        url: "{{ _.http_url }}/health/ready"
+        method: GET
+  - name: Rejected credentials
+    meta:
+      id: fld_datasnoop_rejected
+      sortKey: 4
+      description: "The server refuses every request in this folder: HTTP 401, or gRPC UNAUTHENTICATED."
+    children:
+      - name: Query without a token
+        meta:
+          id: req_datasnoop_query_missing
+          sortKey: 1
+        url: "{{ _.http_url }}/graphql"
+        method: POST
+        headers:
+          - name: Content-Type
+            value: application/json
+        body:
+          mimeType: application/graphql
+          text: |-
+            { "query": "query Diagnostics {\n  platformDiagnostics { restartId accepted rejected throttled dropped }\n}" }
+      - name: Query with the ingestion token
+        meta:
+          id: req_datasnoop_query_wrong
+          sortKey: 2
+        url: "{{ _.http_url }}/graphql"
+        method: POST
+        headers:
+          - name: Content-Type
+            value: application/json
+          - name: Authorization
+            value: "Bearer {{ _.ingestion_token }}"
+        body:
+          mimeType: application/graphql
+          text: |-
+            { "query": "query Diagnostics {\n  platformDiagnostics { restartId accepted rejected throttled dropped }\n}" }
+      - name: Show retention without a token
+        meta:
+          id: req_datasnoop_retention_missing
+          sortKey: 3
+        url: "{{ _.http_url }}/retention"
+        method: GET
+      - name: Show retention with the ingestion token
+        meta:
+          id: req_datasnoop_retention_wrong
+          sortKey: 4
+        url: "{{ _.http_url }}/retention"
+        method: GET
+        headers:
+          - name: Authorization
+            value: "Bearer {{ _.ingestion_token }}"
+      - name: Send operations without a token
+        meta:
+          id: greq_datasnoop_traces_missing
+          sortKey: 5
+        url: "{{ _.grpc_url }}"
+        protoMethodName: /opentelemetry.proto.collector.trace.v1.TraceService/Export
+        reflectionApi:
+          enabled: false
+        body:
+          text: |-
+            {}
+      - name: Send operations with the query token
+        meta:
+          id: greq_datasnoop_traces_wrong
+          sortKey: 6
+        url: "{{ _.grpc_url }}"
+        metadata:
+          - name: x-datasnoop-token
+            value: "{{ _.query_token }}"
+        protoMethodName: /opentelemetry.proto.collector.trace.v1.TraceService/Export
+        reflectionApi:
+          enabled: false
+        body:
+          text: |-
+            {}
+environments:
+  name: Local server
+  meta:
+    id: env_datasnoop
+  data:
+    http_url: "http://127.0.0.1:8080"
+    grpc_url: "grpc://127.0.0.1:4317"
+    ingestion_token: "local-ingestion-token"
+    query_token: "local-query-token"
+    service: "insomnia-checkout"
+    deployment_environment: "local"
+    route: "/orders/:orderID"
+    host_id: "insomnia-host"
+    # Wide enough to find the telemetry whenever it was sent.
+    window_start: "2020-01-01T00:00:00Z"
+    window_end: "2100-01-01T00:00:00Z"
+    # Queries take hexadecimal identifiers and OTLP bodies take the same bytes in Base64.
+    trace_id: "4f1c2d3e5a6b7c8d9e0f1a2b3c4d5e6f"
+    trace_id_base64: "TxwtPlprfI2eDxorPE1ebw=="
+    span_id: "a1b2c3d4e5f60718"
+    span_id_base64: "obLD1OX2Bxg="

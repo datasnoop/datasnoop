@@ -22,6 +22,7 @@ classify() {
     apps/api/* | sdk/go/*) select_areas go database ;;
     infra/*) select_areas database ;;
     apps/lounge/*) select_areas lounge ;;
+    tools/insomnia/*) select_areas go database ;;
     tools/figma-plugin/*) select_areas figma ;;
     design/tokens/*) select_areas design figma ;;
     openspec/*) select_areas specs ;;

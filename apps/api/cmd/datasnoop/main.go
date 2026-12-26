@@ -76,11 +76,11 @@ func run(ctx context.Context) error {
 	if _, err := policy.Set(true, settings.Retention.Duration); err != nil {
 		return err
 	}
-	handler, err := newHTTPHandler(settings.QueryToken, pool, sink, policy)
+	routes, err := httpRoutes(pool, sink, policy)
 	if err != nil {
 		return err
 	}
-	httpServer := &http.Server{Handler: handler, TLSConfig: settings.TLS.Clone(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 2 * time.Minute}
+	httpServer := &http.Server{Handler: newHTTPHandler(settings.QueryToken, routes), TLSConfig: settings.TLS.Clone(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 2 * time.Minute}
 
 	grpcListener, err := net.Listen("tcp", settings.GRPCAddress)
 	if err != nil {
@@ -135,25 +135,44 @@ func newGRPCServer(settings config.Config, sink receiver.Sink) (*grpc.Server, er
 	return server, nil
 }
 
-// newHTTPHandler leaves only the health checks open; every other route
-// requires the query token.
-func newHTTPHandler(queryToken string, pool *pgxpool.Pool, sink *receiver.ProcessingSink, policy *retention.Store) (http.Handler, error) {
+// httpRoute is one entry of the HTTP interface. It requires the query token
+// unless it is marked as public.
+type httpRoute struct {
+	pattern string
+	handler http.Handler
+	public  bool
+}
+
+// httpRoutes lists every HTTP route of the server. The request collection in
+// tools/insomnia must have a request for each of them.
+func httpRoutes(pool *pgxpool.Pool, sink *receiver.ProcessingSink, policy *retention.Store) ([]httpRoute, error) {
 	queries, err := graphql.Handler(investigationSource{Reader: investigationpostgres.New(pool), sink: sink})
 	if err != nil {
 		return nil, err
 	}
-	protect := func(handler http.Handler) http.Handler {
-		return access.RequireToken(queryToken, http.TimeoutHandler(handler, queryTimeout, "the request took too long"))
-	}
-	mux := http.NewServeMux()
-	mux.Handle("/health/", health.Handler(func(ctx context.Context) error {
+	checks := health.Handler(func(ctx context.Context) error {
 		ctx, cancel := context.WithTimeout(ctx, readinessTimeout)
 		defer cancel()
 		return pool.Ping(ctx)
-	}))
-	mux.Handle("/graphql", protect(queries))
-	mux.Handle("/retention", protect(policy.Handler()))
-	return mux, nil
+	})
+	return []httpRoute{
+		{pattern: health.LivePattern, handler: checks, public: true},
+		{pattern: health.ReadyPattern, handler: checks, public: true},
+		{pattern: "/graphql", handler: queries},
+		{pattern: "/retention", handler: policy.Handler()},
+	}, nil
+}
+
+func newHTTPHandler(queryToken string, routes []httpRoute) *http.ServeMux {
+	mux := http.NewServeMux()
+	for _, route := range routes {
+		handler := route.handler
+		if !route.public {
+			handler = access.RequireToken(queryToken, http.TimeoutHandler(handler, queryTimeout, "the request took too long"))
+		}
+		mux.Handle(route.pattern, handler)
+	}
+	return mux
 }
 
 // investigationSource answers queries from stored telemetry and from the

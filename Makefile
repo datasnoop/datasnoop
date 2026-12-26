@@ -1,4 +1,4 @@
-.PHONY: build test unit-test contract-test integration-test race-test fuzz-seed-test frontend-test system-smoke architecture-check format-check go-format-check openspec-validate migration-verify index-verify persistence-verify database-verify e2e-test demo-verify workload-verify workload-report-verify failure-injection-verify token-check token-drift-check figma-check quality-go quality-lounge quality-design quality
+.PHONY: build test unit-test contract-test integration-test race-test fuzz-seed-test frontend-test system-smoke architecture-check format-check go-format-check openspec-validate migration-verify index-verify persistence-verify database-verify e2e-test demo-verify workload-verify workload-report-verify failure-injection-verify token-check token-drift-check figma-check quality-go quality-lounge quality-design quality collection-check
 
 build:
 	go build ./apps/api/... ./sdk/go/... && cd apps/lounge && npm run build
@@ -73,9 +73,13 @@ token-drift-check:
 figma-check:
 	cd tools/figma-plugin && npm test && npm run typecheck
 
-quality-go: go-format-check architecture-check
+quality-go: go-format-check architecture-check collection-check
 	go vet ./apps/api/... ./sdk/go/...
 	bash scripts/verify-race.sh
+
+# The collection is outside the Go module, so the test cache cannot see changes to it.
+collection-check:
+	go test -count=1 ./apps/api/cmd/datasnoop -run '^TestCollection|^TestProtoFiles'
 
 quality-lounge:
 	cd apps/lounge && npm run format:check && npm test && npm run build

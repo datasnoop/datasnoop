@@ -63,3 +63,7 @@ With the server running, `DATASNOOP_INGESTION_TOKEN=local-ingestion-token go run
 Any standard OTLP/gRPC exporter can send the supported logs, server operations, and host gauges directly to the endpoint. Set one `x-datasnoop-token` metadata value and use the documented resource attributes (`service.name`, optional deployment environment, and host identity). The receiver validates records individually and reports partial success for mixed batches.
 
 The direct path does not require the DataSnoop Go SDK or an OpenTelemetry Collector. Use the correlated trace fixture and the direct-client contract test as a reference for the accepted subset.
+
+## Explore the server with Insomnia
+
+The [Insomnia request collection](../../tools/insomnia/README.md) sends an example incident to a local server and queries it. It covers every external interface, and its guide explains how to update it when an interface changes.
