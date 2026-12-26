@@ -22,6 +22,7 @@ apps/
 │   │   ├── live/                Live delivery, not yet connected
 │   │   ├── platform/            Configuration, access, health, migration,
 │   │   │                        retention and diagnostics
+│   │   ├── requestcollection/   Reader of tools/insomnia for the tests
 │   │   └── workload/            Workload profiles and reports
 │   └── migrations/              SQL schema, embedded in the server
 └── lounge/                      Frontend application

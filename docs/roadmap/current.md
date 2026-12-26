@@ -508,3 +508,14 @@ Applying the visual identity to the Lounge, still with hard-coded data, runs in 
 - The maintainer accepted `go-application-sends-logs-and-host-measurements` after it merged in pull request #18. Its requirements were synced to `go-instrumentation` and `host-monitoring`, and the change was archived.
 - Evidence: `openspec validate --all --strict` passed.
 - Next unit: the follow-up proposal under Next item.
+
+### 2026-12-26 — Insomnia request collection
+
+- Added `tools/insomnia/`: a collection for every HTTP route, GraphQL field and argument, and gRPC method, the OTLP v1.11.0 definitions, and a guide linked from onboarding.
+- The server builds its HTTP routes from one table, in which every route needs the query token unless marked public. A static check compares the collection with the live interfaces and names each omission, and an end-to-end test sends the whole collection to the built server.
+- Evidence: `make quality`, including `make e2e-test` and strict OpenSpec validation, passed. Breaking a trace identifier, a page size and a rejected token in the collection each failed the end-to-end test. A script with the gRPC libraries and options that Insomnia 13.5 uses sent every request with the expected result; it does not replace an import into Insomnia.
+- With the maintainer's approval, `Makefile` gained `collection-check`, which `make quality-go` runs without the test cache. Changes under `tools/insomnia/` now select the Go and Database CI jobs. Evidence: `bash .github/scripts/affected_test.sh` passed.
+- Insomnia 13.5 recognizes the collection only when the file starts with `type: `, so the leading comment moved below that line. The static check fails when anything precedes it. Evidence: adding a leading comment to the collection failed `make collection-check`; after the fix, `make quality` passed again.
+- Manual verification (2026-12-26): the maintainer imported the collection and the `.proto` directory into Insomnia 13.5, ran the requests, and reported that all passed. A first attempt had the metrics method selected for the operations request; Insomnia drops unknown body fields, so it reported success without sending operations.
+- The maintainer accepted `explore-server-interfaces-with-insomnia`. Its requirements were synced to `api-request-collection`, and the change was archived.
+- Next unit: the pull request for this change.

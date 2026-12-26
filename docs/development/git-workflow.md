@@ -61,7 +61,7 @@ jobs of the affected areas. Commit messages are always checked.
 
 | Changed path | Jobs |
 |---|---|
-| `apps/api/`, `sdk/go/`, `go.work*` | Go, Database |
+| `apps/api/`, `sdk/go/`, `tools/insomnia/`, `go.work*` | Go, Database |
 | `infra/` | Database |
 | `apps/lounge/` | Lounge |
 | `design/tokens/` | Design tokens and Figma plugin |

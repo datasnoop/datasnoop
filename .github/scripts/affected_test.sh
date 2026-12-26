@@ -30,6 +30,8 @@ expect "go database" go.work.sum
 expect "database" infra/postgres/compose.yaml
 expect "lounge" apps/lounge/src/App.tsx
 expect "lounge" apps/lounge/README.md
+expect "go database" tools/insomnia/datasnoop.yaml
+expect "go database" tools/insomnia/proto/VERSION
 expect "figma" tools/figma-plugin/src/sync.js
 expect "figma" tools/figma-plugin/README.md
 expect "design figma" design/tokens/tokens.css

@@ -6,14 +6,20 @@ import (
 	"net/http"
 )
 
+// Patterns of the routes that Handler answers.
+const (
+	LivePattern  = "GET /health/live"
+	ReadyPattern = "GET /health/ready"
+)
+
 type Readiness func(context.Context) error
 
 func Handler(ready Readiness) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health/live", func(writer http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc(LivePattern, func(writer http.ResponseWriter, _ *http.Request) {
 		writer.WriteHeader(http.StatusOK)
 	})
-	mux.HandleFunc("GET /health/ready", func(writer http.ResponseWriter, request *http.Request) {
+	mux.HandleFunc(ReadyPattern, func(writer http.ResponseWriter, request *http.Request) {
 		if ready != nil && ready(request.Context()) != nil {
 			writer.WriteHeader(http.StatusServiceUnavailable)
 			return
