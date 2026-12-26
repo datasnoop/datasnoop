@@ -1450,7 +1450,7 @@ function buildNavigation(s) {
       var type = selected ? 'label-soft' : 'label';
       c.counterAxisAlignItems = 'CENTER';
       if (!isTab) {
-        fill(c, selected ? V('nav.item-bg-selected') : S('color.bg.surface'));
+        fill(c, selected ? V('nav.item-bg-selected') : V('nav.bg'));
         radius(c, S('corner.control'));
       }
       if (p.State === 'hover') fill(c, V('tabs.bg-hover'));
@@ -1498,7 +1498,7 @@ function buildNavigation(s) {
   });
 
   variantSet(s, 'Navigation/Side Navigation', {}, function (c) {
-    fill(c, S('color.bg.surface')); // one step up from the page, as neutral as the cards
+    fill(c, V('nav.bg')); // one step up from the page, as neutral as the cards
     stroke(c, V('nav.border'));
     padding(c, S('spacing.related'), S('spacing.related'));
     c.primaryAxisAlignItems = 'SPACE_BETWEEN';
@@ -1728,14 +1728,14 @@ function buildAppRow(s) {
     padding(c, S('spacing.group'), S('spacing.group'));
     surface(c); // the border stays neutral whatever the state
     var identity = box(c, 'Identity', 'VERTICAL', S('spacing.control'));
-    text(identity, 'App Name', app.name, 'code');
+    text(identity, 'App Name', app.name, 'code-large');
     chip(identity, p.State);
     iconText(identity, 'Servers', 'server', app.servers);
     fixWidth(identity, 120);
     app.metrics.forEach(function (value) {
       var metric = box(c, 'Metric ' + value[0], 'VERTICAL', S('spacing.tight'));
       text(metric, 'Metric Name', value[0], 'caption', S('color.text.secondary'));
-      text(metric, 'Metric Value', value[1], 'metric',
+      text(metric, 'Metric Value', value[1], 'metric-large',
         value[4] ? S('color.status.' + APP_STATES[p.State].tone + '.fg') : S('color.text.primary'));
       var change = instance(metric, 'Health/Change Indicator', { Direction: value[2] }, 'Change');
       setText(change, 'Change', value[3]);
@@ -1759,7 +1759,7 @@ function buildIncidentRow(s) {
     gap(c, S('spacing.related'));
     padding(c, S('spacing.group'), S('spacing.related'));
     fixWidth(chip(c, p.State), 110);
-    wrapText(text(c, 'App Name', app.name, 'code'), 90);
+    wrapText(text(c, 'App Name', app.name, 'code-large'), 90);
     wrapText(text(c, 'Message', app.incident, 'code'), 594);
     fixWidth(iconText(c, 'Server', 'server', app.host, 'label-soft'), 120);
     fixWidth(iconText(c, 'Age', 'clock', aboveLimit(p.State).minutes + ' min ago', 'label-soft'), 130);

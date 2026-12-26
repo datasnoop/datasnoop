@@ -39,9 +39,9 @@ crashes), the next run says which component it was on.
 |---|---|
 | Pages | `01 · Design System` (foundations, components and patterns, side by side) and `02 · Screens`; the third Starter page stays free |
 | Collections | `Primitives`, `Semantic · Light`, `Semantic · Dark`, `Component` (one mode each) |
-| Styles | 12 text styles, Light and Dark effect styles for both elevations |
+| Styles | 14 text styles, Light and Dark effect styles for both elevations |
 | Components | Buttons; Inputs & Filters; Badges / Severity; Data Display / Table Primitives; Health Overview; Feedback / States |
-| Screens | Home at 1440 px in Dark and Light, built from component instances, with sample data |
+| Screens | Home at 1440 px in Dark and Light, built from component instances, with sample data. Application names use `text/code-large` and headline numbers `text/metric-large`; the side navigation is bound to `nav/bg` (`color.bg.surface`) |
 | Logo | The small wordmark from `design/logo/final/`, inlined by `build.js` (`svg.js`) and drawn as vectors |
 | Icons | Lucide icons (ISC) vendored in `icons/` with their license, inlined by `build.js` and drawn as vectors |
 

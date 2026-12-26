@@ -29,6 +29,9 @@ The maintainer reviewed Home in Figma and approved a mockup that replaces the ch
 - **Data consistency:** headline numbers are current values compared with one hour ago; the time above the limit matches the incident age.
 - **Borders and navigation:** 1 px neutral borders on every card, never status colored; neutral side navigation.
 
+- **Larger mono styles:** application names use an 18 px mono style and headline numbers a 28 px mono style, added as tokens and text styles, as in the approved mockup.
+- **Navigation background:** the `nav.bg` component token points to `color.bg.surface`, the color the side navigation uses.
+
 ## Risks / Trade-offs
 
 - [Moving nodes between pages could touch the maintainer's edits] → Move whole nodes, test with edited layers, and the plugin saves a version first.

@@ -29,6 +29,9 @@ Follow "Review decisions" in `design.md`. `design/tokens/build_tokens.py` and th
 - [x] 4.3 Redraw the pulse strip and app row (scale, limit line, duration text, gaps, wider strip, mono names, current values, neutral borders). Verify tests for 60 minutes, gaps, the limit and the duration text.
 - [x] 4.4 Update `DESIGN.md` (typography, title detail, icons, accent use, pulse strip, app row, font alternatives) and the plugin README. Verify `check_tokens.py` passes and the capped tests pass.
 
+- [x] 4.5 Add the 18 px mono name style and 28 px mono number style to the tokens and use them on Home. `design/tokens/build_tokens.py` and its generated files may be edited for these and for 4.6. Verify `check_tokens.py` passes and a test finds the styles on names and numbers.
+- [x] 4.6 Point `nav.bg` to `color.bg.surface`, bind the side navigation to it, and update `DESIGN.md` and the plugin README for 4.5 and 4.6. Verify `check_tokens.py` passes and the capped tests pass.
+
 ## Workflow follow-up
 
 - The maintainer runs the plugin in Figma and reviews Home; the verdict is recorded at archive.
@@ -46,3 +49,7 @@ Follow "Review decisions" in `design.md`. `design/tokens/build_tokens.py` and th
 - Differences from the mockup: application names use `text.code` (13 px) and numbers `text.metric` (24 px) because no larger mono styles exist; the current navigation item keeps its indicator bar (`DESIGN.md` requires a non-color cue); the pulse strip is wider, as `design.md` asks.
 - Open: the side navigation binds `color.bg.surface`, but the `nav.bg` component token still says `color.bg.canvas`. Changing it needs the maintainer's approval.
 - Not verified in real Figma (3.3): the appearance of 4.1 to 4.3, icon centering and the pinned track and limit line.
+- 4.5 and 4.6: `text.code-large` (18 / 24) names applications in incident and health rows, and `text.metric-large` (28 / 36) shows the health row numbers; health summary counts stay `text.metric`. `nav.bg` points to `color.bg.surface`, and the side navigation and its unselected items bind it. This resolves the type size difference and the open `nav.bg` question above.
+- All 53 smoke tests pass in the three capped shards, `npm run typecheck` passes under the cap, `check_tokens.py` reports errors=0 and `make quality` passes as a whole.
+- Upgrade from the committed plugin, run on the mock: add 7, update 51, no conflicts, and the next run reports up to date.
+- Not verified in real Figma (3.3): how the larger mono styles fit the rows.

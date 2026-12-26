@@ -1828,6 +1828,13 @@
           "unit": "px"
         }
       },
+      "18": {
+        "$type": "dimension",
+        "$value": {
+          "value": 18,
+          "unit": "px"
+        }
+      },
       "20": {
         "$type": "dimension",
         "$value": {
@@ -1839,6 +1846,13 @@
         "$type": "dimension",
         "$value": {
           "value": 24,
+          "unit": "px"
+        }
+      },
+      "28": {
+        "$type": "dimension",
+        "$value": {
+          "value": 28,
           "unit": "px"
         }
       },
@@ -1883,6 +1897,13 @@
         "$type": "dimension",
         "$value": {
           "value": 32,
+          "unit": "px"
+        }
+      },
+      "36": {
+        "$type": "dimension",
+        "$value": {
+          "value": 36,
           "unit": "px"
         }
       },

@@ -713,7 +713,7 @@ test('the limit is a dashed line, bars above it take the state color, and text s
   });
 });
 
-test('every card has a neutral 1 px border and names use the monospace face', () => {
+test('every card has a neutral 1 px border and names and numbers use the large monospace styles', () => {
   const byId = new Map(built.variables.map((v) => [v.id, v.name]));
   const styles = new Map(built.textStyles.map((s) => [s.id, s.name]));
   const neutral = (n) => assert(n.strokes.length === 1 && n.strokeTopWeight !== 0 &&
@@ -721,8 +721,15 @@ test('every card has a neutral 1 px border and names use the monospace face', ()
   variantsOf(built, 'Health/App Row').forEach(neutral);
   screens(built).forEach((screen) => neutral(screen.findOne((n) => n.name === 'Incident List')));
   ['Health/App Row', 'Health/Incident Row'].forEach((name) => variantsOf(built, name).forEach((row) => {
-    assert.strictEqual(styles.get(row.findOne((n) => n.name === 'App Name').textStyleId), 'text/code');
+    assert.strictEqual(styles.get(row.findOne((n) => n.name === 'App Name').textStyleId), 'text/code-large');
   }));
+  const values = variantsOf(built, 'Health/App Row').map((row) => row.findAll((n) => n.name === 'Metric Value')).flat();
+  assert(values.length >= 9);
+  values.forEach((n) => assert.strictEqual(styles.get(n.textStyleId), 'text/metric-large'));
+  [['text/code-large', 18, 24], ['text/metric-large', 28, 36]].forEach(([name, size, line]) => {
+    const style = built.textStyles.find((s) => s.name === name);
+    assert.deepStrictEqual([style.fontName.family, style.fontSize, style.lineHeight.value], ['JetBrains Mono', size, line]);
+  });
 });
 
 test('the display style is used only for page titles, with three accent lines on Home', () => {
@@ -753,8 +760,12 @@ test('the side navigation matches the product sections, with Home current', () =
 
 test('the side navigation is a neutral surface with inset, rounded items', () => {
   const byId = new Map(built.variables.map((v) => [v.id, v.name]));
+  const surface = variable(built, 'Semantic · Light', 'color/bg/surface');
+  const navBg = variable(built, 'Component', 'nav/bg');
+  assert.strictEqual(byId.get(Object.values(navBg.valuesByMode)[0].id), 'color/bg/surface');
+  const bound = variantsOf(built, 'Navigation/Side Navigation').map((nav) => nav.fills[0].boundVariables.color.id);
+  assert.deepStrictEqual(bound.sort(), [navBg.id, surface.id].sort());
   variantsOf(built, 'Navigation/Side Navigation').forEach((nav) => {
-    assert(byId.get(nav.fills[0].boundVariables.color.id).endsWith('color/bg/surface'));
     nav.findAll((n) => n.type === 'INSTANCE').forEach((item) => {
       assert(item.width === 200 && item.topLeftRadius === 6, item.name);
     });

@@ -836,7 +836,7 @@
     },
     "bg": {
       "$type": "color",
-      "$value": "{color.bg.canvas}"
+      "$value": "{color.bg.surface}"
     },
     "item-bg-selected": {
       "$type": "color",

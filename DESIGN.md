@@ -138,11 +138,14 @@ them self-hosted so the product works offline; fallbacks are in the family token
 | `text.caption` | Inter | 12 / 16 | 400 | Help, meta |
 | `text.code` | JetBrains Mono | 13 / 20 | 400 | Routes, numeric cells |
 | `text.code-small` | JetBrains Mono | 12 / 16 | 400 | Log rows, badges |
+| `text.code-large` | JetBrains Mono | 18 / 24 | 400 | Application names in health rows |
 | `text.metric` | JetBrains Mono | 24 / 32 | 500 | Metric values |
+| `text.metric-large` | JetBrains Mono | 28 / 36 | 500 | Headline numbers in app health rows |
 
 Numeric columns are right-aligned, use `text.code` and `font-variant-numeric: tabular-nums`. Inter's capital I
 and lowercase l look alike at small sizes, so identifiers always use the mono face. Sentence case everywhere
-except severity names and HTTP methods. Application names are identifiers and use the mono face.
+except severity names and HTTP methods. Application names are identifiers and use the mono face, in
+`text.code-large` in incident rows and app health rows.
 
 The display face is used through `text.page-title` only, never for headings, numbers or controls. Alternatives
 reviewed with the maintainer, all OFL-1.1, if Archivo Black is replaced: Alfa Slab One, Bowlby One, Anton and
@@ -416,7 +419,7 @@ Props are TypeScript shapes to implement; they are not existing code.
 - **Anatomy:** side navigation with the logo, the items Home, Incidents, Apps and Dashboards, and Platform and
   Settings at the bottom; tabs within a detail page. Each navigation item has a Lucide icon and a label; Incidents
   also shows the number of open incidents.
-- **Surface:** the side navigation sits on `color.bg.surface` with a `color.border.default` edge. Items are inset
+- **Surface:** the side navigation sits on `nav.bg` (`color.bg.surface`) with a `color.border.default` edge. Items are inset
   12 px, 200 px wide, with `corner.control`. Unselected items have no tint.
 - **Variants:** side navigation 224 px, horizontal tabs 40 px high.
 - **Props:** `items`, `current`, `onSelect`, `disabled`.
@@ -462,7 +465,7 @@ Props are TypeScript shapes to implement; they are not existing code.
 
 ### Incident row
 
-- **Anatomy:** state chip (shape and word), application name, the measured value with its limit in `text.code`,
+- **Anatomy:** state chip (shape and word), application name in `text.code-large`, the measured value with its limit in `text.code`,
   server, age with a clock icon, and a chevron. Rows share one card with 1 px dividers.
 - **Variants:** Failing, Degraded.
 - **Props:** `state`, `name`, `message`, `server`, `age`.
@@ -470,8 +473,8 @@ Props are TypeScript shapes to implement; they are not existing code.
 
 ### App health row
 
-- **Anatomy:** one full-width card per application: name (mono), state chip and server count; three numbers in
-  `text.metric`, each with its label and a change indicator; a pulse strip with its axis line. The strip takes at
+- **Anatomy:** one full-width card per application: name (`text.code-large`), state chip and server count; three numbers in
+  `text.metric-large`, each with its label and a change indicator; a pulse strip with its axis line. The strip takes at
   least half of the row.
 - **Variants:** Failing (square with cross, `color.status.danger.fg`), Degraded (triangle,
   `color.status.warning.fg`), Healthy (check, `color.status.success.fg`).
