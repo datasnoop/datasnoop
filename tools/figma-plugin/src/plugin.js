@@ -1700,6 +1700,8 @@ function surface(node) {
 }
 
 var HOME_WIDTH = 1152; // 1440 minus the side navigation and the two gutters
+// The list's 1 px border takes layout space on both sides, so its rows and dividers are narrower.
+var INCIDENT_WIDTH = HOME_WIDTH - 2;
 
 // The measure and its scale, then how long it has been above the limit, then where the strip ends.
 function trendAxis(parent, state) {
@@ -1760,11 +1762,11 @@ function buildIncidentRow(s) {
     padding(c, S('spacing.group'), S('spacing.related'));
     fixWidth(chip(c, p.State), 110);
     wrapText(text(c, 'App Name', app.name, 'code-large'), 90);
-    wrapText(text(c, 'Message', app.incident, 'code'), 594);
+    wrapText(text(c, 'Message', app.incident, 'code'), 592);
     fixWidth(iconText(c, 'Server', 'server', app.host, 'label-soft'), 120);
     fixWidth(iconText(c, 'Age', 'clock', aboveLimit(p.State).minutes + ' min ago', 'label-soft'), 130);
     icon(c, 'Open', 'chevron-right', 16, S('color.text.secondary'));
-    c.resize(HOME_WIDTH, c.height);
+    c.resize(INCIDENT_WIDTH, c.height);
     c.primaryAxisSizingMode = 'FIXED';
     c.counterAxisSizingMode = 'AUTO';
   });
@@ -1832,7 +1834,7 @@ function homeScreen(parent, theme) {
   surface(list);
   INCIDENT_STATES.forEach(function (state, index) {
     if (index) {
-      var divider = shape(list, 'rectangle', 'Divider', HOME_WIDTH, 1, S('color.border.default'));
+      var divider = shape(list, 'rectangle', 'Divider', INCIDENT_WIDTH, 1, S('color.border.default'));
       num(divider, 'height', S('stroke.default'));
     }
     instance(list, 'Health/Incident Row', { State: state }, 'Incident ' + SAMPLE_APPS[state].name);

@@ -1021,6 +1021,40 @@ test('a replaced layer the maintainer edited is kept and reported', async () => 
     .forEach((name) => assert.strictEqual(placed(mock, name).length, 0, name + ' was left on Home'));
 });
 
+test('incident rows and dividers fit inside the bordered list, also after an update', async () => {
+  const fits = (mock) => {
+    screens(mock).forEach((screen) => {
+      const list = screen.findOne((n) => n.name === 'Incident List');
+      const inner = list.width - list.strokeLeftWeight - list.strokeRightWeight;
+      const layers = list.children;
+      assert.strictEqual(layers.length, 3, 'two rows and a divider');
+      layers.forEach((n) => assert(n.width <= inner, n.name + ' is ' + n.width + ' wide in ' + inner));
+    });
+    variantsOf(mock, 'Health/Incident Row').forEach((row) => {
+      const content = row.children.reduce((sum, n) => sum + n.width, 0) +
+        row.itemSpacing * (row.children.length - 1) + row.paddingLeft + row.paddingRight;
+      assert(content <= row.width, row.name + ' content is ' + content + ' wide in ' + row.width);
+    });
+  };
+  // Border weights are bound, not written, on the mock.
+  const weigh = (mock) => screens(mock).forEach((screen) => {
+    const list = screen.findOne((n) => n.name === 'Incident List');
+    list.strokeLeftWeight = list.strokeRightWeight = list.strokeWeight;
+  });
+  const clean = await library();
+  weigh(clean);
+  fits(clean);
+  const mock = createMock();
+  assert.match((await run(mock, null, release('9f98a42'))).message, /library created/);
+  const result = await run(mock);
+  assert.match(result.message, /updated/);
+  assert.strictEqual(result.errors.length, 0);
+  assert.strictEqual(result.list('conflict').length, 0, result.list('conflict').join('|'));
+  weigh(mock);
+  fits(mock);
+  assert.match((await run(mock)).message, /already up to date/);
+});
+
 (async () => {
   let failed = 0;
   // SMOKE_SHARD=i/n runs one slice, for time-limited environments. The first two tests build the
