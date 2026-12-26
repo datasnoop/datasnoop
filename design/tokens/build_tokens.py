@@ -2,10 +2,12 @@
 """Generate DataSnoop token files, palette.json and tokens.css (stdlib only).
 
 This script is the source of the token values. Edit it, run it, then run
-check_tokens.py. Do not edit the generated files by hand.
+check_tokens.py. Do not edit the generated files by hand. With --check it writes
+nothing and fails if a committed file differs from the generated one.
 """
 import json
 import math
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -383,6 +385,8 @@ comp("skeleton", bg="color.bg.subtle", radius="corner.tag", line="size.12")
 comp("error-state", padding="spacing.section", gap="spacing.related", radius="corner.card",
      bg="color.status.danger.bg", border="color.status.danger.border", icon="color.status.danger.fg",
      title="color.text.primary", body="color.text.secondary")
+# Logo ink in the product UI follows the theme text; the logo never takes accent or status color.
+comp("logo", fg="color.text.primary")
 comp("focus", ring="color.focus.ring", width="stroke.focus", offset="stroke.focus-offset")
 # An element that carries a status color uses it for its ring; neutral ones keep `focus.ring`.
 comp("focus", ring_success="color.status.success.fg", ring_warning="color.status.warning.fg",
@@ -488,9 +492,17 @@ def build_palette():
     }
 
 
+CHECK = "--check" in sys.argv[1:]
+drifted = []
+
+
 def write(name, data):
     text = data if isinstance(data, str) else json.dumps(data, indent=2) + "\n"
-    (HERE / name).write_text(text, encoding="utf-8", newline="\n")
+    path = HERE / name
+    if not CHECK:
+        path.write_text(text, encoding="utf-8", newline="\n")
+    elif not path.exists() or path.read_bytes() != text.encode("utf-8"):
+        drifted.append(name)
 
 
 if __name__ == "__main__":
@@ -500,4 +512,7 @@ if __name__ == "__main__":
     write("component.tokens.json", nest(K))
     write("tokens.css", build_css())
     write("palette.json", build_palette())
+    if drifted:
+        sys.exit("differs from build_tokens.py output: " + ", ".join(drifted)
+                 + ". Edit build_tokens.py and run it; do not edit generated files.")
     print(f"primitive={len(P)} semantic={len(THEME) + len(SHARED)} (color={len(THEME)}) component={len(K)}")

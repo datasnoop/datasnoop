@@ -33,3 +33,29 @@ The system SHALL distinguish host metrics of the monitored application from oper
 #### Scenario: Application and platform share a machine
 - **WHEN** application-host and DataSnoop-platform measurements originate from the same physical machine
 - **THEN** the Lounge labels their source roles so users can distinguish monitored workload health from platform health
+
+### Requirement: Host-identified context
+Host context returned for an operation SHALL identify the host of each measurement. When the operation's host is known, only that host's measurements SHALL be returned.
+
+#### Scenario: Service runs on two hosts
+- **WHEN** two hosts report measurements around an operation that identifies one of them
+- **THEN** only that host's measurements are returned
+
+#### Scenario: Operation has no host identity
+- **WHEN** an operation does not identify a host
+- **THEN** measurements are returned grouped by the host that reported them
+
+#### Scenario: Host name omitted later
+- **WHEN** a known host sends a record with its identifier but no name
+- **THEN** its previously known name is kept
+
+### Requirement: Whole-host measurements
+Measurements sent by the Go SDK as host CPU, memory or filesystem SHALL describe the resources of the host, not of the instrumented process.
+
+#### Scenario: Memory used by other processes
+- **WHEN** processes other than the application use most of the host memory
+- **THEN** the reported memory utilization and usage reflect that use
+
+#### Scenario: Interval too short to measure
+- **WHEN** measurements are collected less than one second after the previous processor reading
+- **THEN** no CPU utilization is reported for that interval

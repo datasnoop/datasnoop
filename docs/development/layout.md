@@ -8,10 +8,23 @@ removed and must not be restored.
 ```text
 apps/
 ├── api/                         Go modular monolith
-│   └── internal/
-│       ├── telemetry/           Stable normalized telemetry concepts
-│       └── ingestion/           Ingestion capability and consumer-owned port
-│           └── postgres/        PostgreSQL/TimescaleDB adapter
+│   ├── cmd/datasnoop/           Server program that connects every capability
+│   ├── e2e/                     Tests of the built server through its ports
+│   ├── internal/
+│   │   ├── telemetry/           Stable normalized telemetry concepts
+│   │   ├── ingestion/           Ingestion capability and consumer-owned port
+│   │   │   ├── receiver/        Authenticated OTLP/gRPC boundary
+│   │   │   ├── otlp/            OTLP normalization
+│   │   │   └── postgres/        PostgreSQL/TimescaleDB adapter
+│   │   ├── investigation/       Incident query capability
+│   │   │   ├── graphql/         Query API
+│   │   │   └── postgres/        PostgreSQL/TimescaleDB adapter
+│   │   ├── live/                Live delivery, not yet connected
+│   │   ├── platform/            Configuration, access, health, migration,
+│   │   │                        retention and diagnostics
+│   │   ├── requestcollection/   Reader of tools/insomnia for the tests
+│   │   └── workload/            Workload profiles and reports
+│   └── migrations/              SQL schema, embedded in the server
 └── lounge/                      Frontend application
 sdk/
 └── go/        Reference Go SDK
@@ -33,12 +46,30 @@ tooling. The Go SDK remains a separate reference and dogfooding module.
 
 ## Baseline commands
 
-Run Go checks across the workspace modules from the repository root:
+Run commands from the repository root. `make quality` runs every target below
+once; CI runs the same targets, one job per area.
 
-```bash
-go build ./apps/api/... ./sdk/go/...
-make quality
-```
+| Command | Checks | Needs |
+|---|---|---|
+| `make quality-go` | Go format, architecture, vet, and tests with the race detector | Go; a C compiler for the race detector |
+| `make database-verify` | Migrations, query plans, every `*_integration_test.go` suite, and the end-to-end tests | Go; Docker with Compose; free port 54329 |
+| `make quality-lounge` | Lounge format, tests, and build | Node.js; `npm ci` in `apps/lounge` |
+| `make quality-design` | Design tokens, generated token files, Figma plugin tests and types | Python 3; Node.js; `npm ci` in `tools/figma-plugin` |
+| `make openspec-validate` | Specifications and changes | OpenSpec CLI |
 
-Database integration suites run separately through `make integration-test`
-because they start the supported real PostgreSQL/TimescaleDB container.
+`apps/api/go.mod` declares the Go version, and `.github/workflows/ci.yml` pins
+the Node.js and OpenSpec versions that CI uses.
+
+Without a C compiler, `make quality-go` warns and runs the tests without the race
+detector. With `CI=true` it fails instead.
+
+`make database-verify` starts the supported PostgreSQL/TimescaleDB container and
+removes it afterwards. It finds suites by their `*_integration_test.go` file
+name, gives each package a fresh database, and fails if any of their tests is
+skipped. `make integration-test` is the same target.
+
+`make e2e-test` runs the end-to-end tests alone, and `make database-verify`
+includes them. They are behind the `e2e` build tag, so `go test ./apps/api/...`
+skips them. The script starts a disposable database under its own Compose
+project and on a free port, builds the server and tests it through its network
+ports.

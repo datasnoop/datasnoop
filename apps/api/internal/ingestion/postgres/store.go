@@ -95,7 +95,7 @@ func resourceID(ctx context.Context, transaction pgx.Tx, resource telemetry.Reso
 			stableID = host.Name
 		}
 		var value int64
-		if err := transaction.QueryRow(ctx, `INSERT INTO hosts (stable_id, name) VALUES ($1, $2) ON CONFLICT (stable_id) DO UPDATE SET name = COALESCE(EXCLUDED.name, hosts.name) RETURNING id`, stableID, host.Name).Scan(&value); err != nil {
+		if err := transaction.QueryRow(ctx, `INSERT INTO hosts (stable_id, name) VALUES ($1, NULLIF($2, '')) ON CONFLICT (stable_id) DO UPDATE SET name = COALESCE(EXCLUDED.name, hosts.name) RETURNING id`, stableID, host.Name).Scan(&value); err != nil {
 			return 0, 0, err
 		}
 		hostID = &value
@@ -120,7 +120,7 @@ func writeOperation(ctx context.Context, transaction pgx.Tx, operation telemetry
 	if err != nil {
 		return false, err
 	}
-	_, err = transaction.Exec(ctx, `INSERT INTO operations (identity_id, service_id, resource_id, started_at, duration_ns, route, method, status_code, trace_id, span_id, parent_span_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, identityID, serviceID, recordResourceID, operation.StartedAt, operation.Duration.Nanoseconds(), operation.Route, operation.Method, operation.StatusCode, operation.Correlation.TraceID, operation.Correlation.SpanID, operation.Correlation.ParentSpanID)
+	_, err = transaction.Exec(ctx, `INSERT INTO operations (identity_id, service_id, resource_id, started_at, duration_ns, route, method, status_code, trace_id, span_id, parent_span_id, attributes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, identityID, serviceID, recordResourceID, operation.StartedAt, operation.Duration.Nanoseconds(), operation.Route, operation.Method, operation.StatusCode, operation.Correlation.TraceID, operation.Correlation.SpanID, operation.Correlation.ParentSpanID, attributeObject(operation.Attributes))
 	return err == nil, err
 }
 
@@ -129,7 +129,7 @@ func writeLog(ctx context.Context, transaction pgx.Tx, logRecord telemetry.Log) 
 	if err != nil {
 		return err
 	}
-	_, err = transaction.Exec(ctx, `INSERT INTO logs (service_id, resource_id, timestamp, severity, message, trace_id, span_id) VALUES ($1,$2,$3,$4,$5,$6,$7)`, serviceID, recordResourceID, logRecord.Timestamp, logRecord.Severity, logRecord.Message, nullable(logRecord.Correlation.TraceID), nullable(logRecord.Correlation.SpanID))
+	_, err = transaction.Exec(ctx, `INSERT INTO logs (service_id, resource_id, timestamp, severity, message, trace_id, span_id, attributes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, serviceID, recordResourceID, logRecord.Timestamp, logRecord.Severity, logRecord.Message, nullable(logRecord.Correlation.TraceID), nullable(logRecord.Correlation.SpanID), attributeObject(logRecord.Attributes))
 	return err
 }
 
@@ -138,8 +138,18 @@ func writeMetric(ctx context.Context, transaction pgx.Tx, metric telemetry.Metri
 	if err != nil {
 		return err
 	}
-	_, err = transaction.Exec(ctx, `INSERT INTO metrics (service_id, resource_id, timestamp, source_role, name, unit, value) VALUES ($1,$2,$3,$4,$5,$6,$7)`, serviceID, recordResourceID, metric.Timestamp, metric.SourceRole, metric.Name, metric.Unit, metric.Value)
+	_, err = transaction.Exec(ctx, `INSERT INTO metrics (service_id, resource_id, timestamp, source_role, name, unit, value, attributes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, serviceID, recordResourceID, metric.Timestamp, metric.SourceRole, metric.Name, metric.Unit, metric.Value, attributeObject(metric.Attributes))
 	return err
+}
+
+// attributeObject is stored as a JSON object. The last value wins when a key
+// is repeated.
+func attributeObject(attributes []telemetry.Attribute) map[string]string {
+	object := make(map[string]string, len(attributes))
+	for _, attribute := range attributes {
+		object[attribute.Key] = attribute.Value
+	}
+	return object
 }
 
 func nullable(value string) interface{} {

@@ -31,24 +31,34 @@ Plan a vertical slice that lets an instrumented application send telemetry and l
 
 ## Next item
 
-Propose a follow-up change that makes the single-service investigation work end to end, starting with a server program. `investigate-single-service-errors` is archived, but its parts are not connected and the known gaps below remain. The follow-up proposal decides which gaps are in scope.
+Propose a change that makes the Lounge show real data, with live delivery and onboarding diagnostics.
+
+### Order of following work
+
+1. The Lounge shows real data, live delivery and onboarding diagnostics.
+2. Hardening against bad input and load: the known gaps not covered above.
+
+Applying the visual identity to the Lounge, still with hard-coded data, runs in parallel as its own change.
 
 ### Known gaps
 
-- No server program wires ingestion, queries, live delivery, health and retention.
-- The Go SDK exports no logs or host measurements, and the demo only prints JSON.
+- Live delivery exists but the server does not expose it.
+- The query API does not list logs that belong to no operation.
 - The Lounge shows hard-coded data.
-- GraphQL lacks occurrence, log and host context queries, and diagnostics report unavailable.
-- Workload tasks 8.5 to 8.7 are checked off without system runs, and investigation integration tests do not run in CI.
+- Platform diagnostics report counts but not the reasons for rejection.
+- Workload tasks 8.5 to 8.7 are checked off without system runs.
 - Retention never deletes operation identities.
-- Array or empty attributes reject whole records, and a NUL byte or a late timeout can cause endless retries or duplicates.
-- Average durations above about 2.1 seconds return null, and host measurements from different hosts are mixed.
-- The SDK memory measurement is process memory, the package does not build on Windows, the HTTP wrapper hides streaming and hijacking, and log groups are dropped.
-- A negative cursor panics.
-- No decision record covers who can read telemetry through the Lounge, GraphQL or live delivery.
+- Array or empty attributes reject whole records, and a late timeout can cause duplicates.
+- Resource attributes other than service, environment, host and source role are not stored. Storing them needs a schema change, because the unique index on `resources` limits their size.
+- Query pages use offsets, so telemetry that arrives inside the window while a client pages can repeat or hide items.
+- Queries and ingestion share one database connection pool.
+- The SDK HTTP wrapper hides streaming and hijacking.
+- The SDK identifies a host by its hostname, which changes when a container is redeployed.
+- In a container, the SDK measures CPU and memory of the whole machine, not against the limits of the container.
+- No decision covers how browser users authenticate to the Lounge and live delivery (follow-up in ADR 0008).
 - The repository has no license.
 - The documented export deadline, message size limit, concurrency limit and retry delay are not enforced by the receiver.
-- Ingestion ignores span error status and log severity number, stores no record attributes, and can overwrite a host name with an empty value.
+- Ingestion ignores span error status and log severity number.
 
 ## Iteration log
 
@@ -423,4 +433,89 @@ Propose a follow-up change that makes the single-service investigation work end 
 - Evidence: the 28 open Dependabot alerts match the proposal's set, and the package in each alerted manifest is now patched or absent. Vet and unit tests with `GOWORK=off` in both modules, `make quality`, `make build`, `make integration-test`, the race tests, `npm ci`, and the Lounge tests, build and format check passed.
 - Open: `go list -m all` in the API still lists `go.opentelemetry.io/otel/sdk` and `otel/trace` at v1.44.0, below the v1.47.0 patch. gRPC v1.83.2 requires them, no API package or test compiles them, and no alert names them in the API manifest. The maintainer accepted this and narrowed task 2.3 to the module each alert names. Recheck these versions if the API starts using OpenTelemetry.
 - Advisories left open by scope: Go 1.26.4 standard library findings from `govulncheck` (fixed in releases up to 1.26.12), `golang.org/x/net` findings fixed in releases up to v0.64.0, and the moderate `semver` finding from `npm audit` (GHSA-rfgr-cjwv-66j6).
-- Next unit: open the pull request, and confirm after the merge that GitHub closed the 28 alerts (task 4.5).
+- Closure: merged as PR #9, GitHub reported no open Dependabot alerts afterwards, and the change was accepted and archived.
+- Next unit: the follow-up proposal under Next item; the advisories left open need a separate decision.
+
+### 2026-12-24 — CI that runs only affected checks
+
+- Split CI into one job per area plus an aggregate `CI result`. Pull requests run only the affected areas, unknown paths run everything, and `main` always runs everything. A separate workflow validates the pull request title.
+- `make quality` now consists of per-area targets and runs each suite once. It includes the database suites, which are discovered by file name and fail when skipped. The investigation integration tests ran against a real database and passed.
+- Added token drift, Figma plugin, and Lounge build checks to `make quality`.
+- Evidence: `make quality`, the selection and result script tests, `actionlint`, local title validation with invalid and shell-metacharacter titles, and strict OpenSpec validation passed. Withholding the database URL, removing the C compiler under `CI=true`, and hand-editing `tokens.css` each made the matching check fail.
+- The unused `scripts/verify-fuzz-seeds.sh` was removed by the maintainer, completing task 1.1.
+- Full run on pull request #10 passed, including `CI result` (https://github.com/datasnoop/datasnoop/actions/runs/51665752720): Select checks 9 s, Lint commit messages 14 s, Go 96 s, Database 73 s, Design tokens and Figma plugin 61 s, Lounge 10 s, Specifications 9 s, CI result 6 s; 119 s wall clock. A second full run (51666437056) took 76 s wall clock (Go 60 s, Database 56 s), about the same as the previous single job at 75 s.
+- Draft trials against this branch, closed unmerged: documentation-only (#12, run 51666069819) ran no area job and passed; Lounge-only (#13, run 51666084708) ran only Lounge and passed; an unformatted Lounge file (#14, run 51666095627) failed Lounge and `CI result`.
+- Closure: merged as PR #10 (`08ce40a`), the push to `main` ran every job and passed in 101 s (run 51667756131), and the change was accepted and archived.
+- Next unit: the follow-up proposal under Next item.
+
+### 2026-12-24 — Server configuration and schema preparation
+
+- Recorded the shared query token decision in ADR 0008.
+- Added validated environment configuration for the server, and embedded migrations applied in one transaction under an advisory lock.
+- Task 1.3 stays open: the migration code is verified, but no server program calls it at startup yet.
+- Blocked: tasks 1.4 and 4.1 change `Makefile`, and task 2.1 removes the `averageDurationNs` field that `handler_test.go` queries. Both files are protected acceptance checks, so the maintainer must allow those edits.
+- Evidence: configuration unit tests passed; migration tests passed with the race detector against TimescaleDB 2.29.1 for empty, already migrated, untracked, concurrent and failing starts.
+- Next unit: task 1.4, after the maintainer decides on the protected files.
+
+### 2026-12-24 — Investigation through the query API
+
+- The maintainer updated the protected `Makefile` and `handler_test.go`, which resolved the blocker in the previous entry.
+- Added the server program `apps/api/cmd/datasnoop`: it prepares its schema, receives telemetry, answers queries, reports health, runs retention at startup and hourly, and shuts down gracefully.
+- HTTP reads require the query token. Queries cover endpoints, occurrences, one occurrence with attributes, correlated logs and per-host context, and ingestion outcome counts. Pages hold at most 100 items, and invalid input returns an error.
+- Ingestion stores record attributes, rejects NUL characters, and keeps known host names.
+- Added `scripts/verify-e2e.sh`, which builds the server and tests it under its own Compose project and a free port. The development database now listens only on the local machine.
+- Evidence: `make quality build integration-test` and `openspec validate investigate-errors-through-api --strict` passed locally; the end-to-end tests also passed with a race-instrumented server, and failed as expected when log attributes or retention authentication were deliberately removed; the `README.md` commands ran as written, and a request instrumented with the Go SDK appeared in the documented query.
+- Rebased onto the per-area CI: `make database-verify` now includes `make e2e-test`, so the CI database check runs it, and the script no longer repeats the database suites.
+- CI passed on pull request #16, including the database check that runs the end-to-end tests.
+- Next unit: the maintainer's review and merge of pull request #16, then the verdict and archive.
+
+### 2026-12-24 — Query API investigation accepted and archived
+
+- Merged as pull request #16. The maintainer accepted `investigate-errors-through-api`, its requirements are in `openspec/specs/`, and the change is archived.
+- A static security review of the merged changes found no high or medium severity vulnerabilities. It excluded denial of service and general hardening.
+- Next unit: the follow-up proposal under Next item.
+
+### 2026-12-25 — Go SDK logs and host measurements proposed
+
+- Proposed `go-application-sends-logs-and-host-measurements`: the Go SDK delivers logs and host measurements by itself, visible on the occurrence they belong to.
+- The proposal breaks the unreleased SDK API and leaves listing logs without an operation out of scope.
+- Evidence: `openspec validate go-application-sends-logs-and-host-measurements --strict` passed. No application code changed.
+- Next unit: the maintainer's review of the proposal, then task 1.1.
+
+### 2026-12-25 — Go applications send logs and host measurements
+
+- Implemented `go-application-sends-logs-and-host-measurements`: after `Bootstrap`, the SDK delivers operations, `slog` records and whole-host measurements with one identity, counts drops per signal and shuts down within the caller's deadline.
+- The demonstration is now an application that sends the incident; the end-to-end tests run it against the server.
+- Evidence: `make quality`, `make build`, `make failure-injection-verify`, Windows and macOS builds of the SDK and `openspec validate --all --strict` passed; the `README.md` demonstration and endpoint query ran as written.
+- Next unit: the maintainer's review of pull request #18, then the verdict and archive.
+
+### 2026-12-25 — Review corrections for Go SDK delivery
+
+- An independent review found that queued logs kept the application's full original text in memory, that values redacted by their own type were exported raw, and that shutdown could cancel, lose or miscount telemetry.
+- Revised the spec, design and tasks of `go-application-sends-logs-and-host-measurements`, then corrected the SDK: queued logs are copied and limited to 16 MiB, values keep the redaction their type defines, and shutdown finishes deliveries in progress, stops at its deadline and counts everything else.
+- Evidence: the new regression tests failed on the previous code and pass now, also repeated under the race detector; `make quality` passed, with a second host in the end-to-end test.
+- Next unit: the maintainer's review of pull request #18, then the verdict and archive.
+
+### 2026-12-25 — Review details for Go SDK delivery
+
+- `Bootstrap` refuses service names that ingestion would reject, custom log levels are sent under a standard severity with the original kept as an attribute, and CPU is measured over at least one second.
+- Documented how the deployment environment is chosen.
+- Evidence: `make quality` passed, with tests for each detail.
+- Next unit: the maintainer's review of pull request #18, then the verdict and archive.
+
+### 2026-12-26 — Go SDK logs and host measurements accepted
+
+- The maintainer accepted `go-application-sends-logs-and-host-measurements` after it merged in pull request #18. Its requirements were synced to `go-instrumentation` and `host-monitoring`, and the change was archived.
+- Evidence: `openspec validate --all --strict` passed.
+- Next unit: the follow-up proposal under Next item.
+
+### 2026-12-26 — Insomnia request collection
+
+- Added `tools/insomnia/`: a collection for every HTTP route, GraphQL field and argument, and gRPC method, the OTLP v1.11.0 definitions, and a guide linked from onboarding.
+- The server builds its HTTP routes from one table, in which every route needs the query token unless marked public. A static check compares the collection with the live interfaces and names each omission, and an end-to-end test sends the whole collection to the built server.
+- Evidence: `make quality`, including `make e2e-test` and strict OpenSpec validation, passed. Breaking a trace identifier, a page size and a rejected token in the collection each failed the end-to-end test. A script with the gRPC libraries and options that Insomnia 13.5 uses sent every request with the expected result; it does not replace an import into Insomnia.
+- With the maintainer's approval, `Makefile` gained `collection-check`, which `make quality-go` runs without the test cache. Changes under `tools/insomnia/` now select the Go and Database CI jobs. Evidence: `bash .github/scripts/affected_test.sh` passed.
+- Insomnia 13.5 recognizes the collection only when the file starts with `type: `, so the leading comment moved below that line. The static check fails when anything precedes it. Evidence: adding a leading comment to the collection failed `make collection-check`; after the fix, `make quality` passed again.
+- Manual verification (2026-12-26): the maintainer imported the collection and the `.proto` directory into Insomnia 13.5, ran the requests, and reported that all passed. A first attempt had the metrics method selected for the operations request; Insomnia drops unknown body fields, so it reported success without sending operations.
+- The maintainer accepted `explore-server-interfaces-with-insomnia`. Its requirements were synced to `api-request-collection`, and the change was archived.
+- Next unit: the pull request for this change.

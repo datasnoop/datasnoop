@@ -899,6 +899,12 @@ const releases = {};
 function release(commit) {
   if (releases[commit]) return releases[commit];
   const repo = path.join(__dirname, '..', '..', '..');
+  // Shallow clones and squash merges drop these commits; the upgrade cannot be rebuilt without them.
+  try {
+    execFileSync('git', ['cat-file', '-e', commit + '^{commit}'], { cwd: repo, stdio: 'ignore' });
+  } catch (e) {
+    throw Object.assign(new Error('commit ' + commit + ' is not available'), { skip: true });
+  }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'datasnoop-' + commit + '-'));
   try {
     const paths = execFileSync('git', ['ls-tree', '-r', '--name-only', commit, '--',
@@ -1057,6 +1063,7 @@ test('incident rows and dividers fit inside the bordered list, also after an upd
 
 (async () => {
   let failed = 0;
+  let skipped = 0;
   // SMOKE_SHARD=i/n runs one slice, for time-limited environments. The first two tests build the
   // shared library, so every shard runs them.
   const [shard, shards] = (process.env.SMOKE_SHARD || '1/1').split('/').map(Number);
@@ -1066,11 +1073,16 @@ test('incident rows and dividers fit inside the bordered list, also after an upd
       await fn();
       console.log('ok   ' + name);
     } catch (e) {
+      if (e.skip) {
+        skipped++;
+        console.log('skip ' + name + ' (' + e.message + ')');
+        continue;
+      }
       failed++;
       console.log('FAIL ' + name + '\n     ' + String(e.stack || e).split('\n').slice(0, 6).join('\n     '));
     }
   }
-  console.log((selected.length - failed) + '/' + selected.length + ' passed');
+  console.log((selected.length - failed - skipped) + '/' + selected.length + ' passed' + (skipped ? ', ' + skipped + ' skipped' : ''));
   const count = (m) => m.variables.length;
   if (built) console.log('variables ' + built.collections.map((c) => c.name + '=' + built.variables.filter((v) => v.collection === c).length).join(', ') +
     ' | text styles ' + built.textStyles.length + ' | effect styles ' + built.effectStyles.length + ' | total ' + count(built));

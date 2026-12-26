@@ -8,16 +8,61 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
 
+# A newer push replaces the run of a pull request; every commit on main keeps its own run.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
+  changes:
+    name: Select checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.affected.outputs.go }}
+      database: ${{ steps.affected.outputs.database }}
+      lounge: ${{ steps.affected.outputs.lounge }}
+      design: ${{ steps.affected.outputs.design }}
+      figma: ${{ steps.affected.outputs.figma }}
+      specs: ${{ steps.affected.outputs.specs }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Test the selection scripts
+        run: |
+          bash .github/scripts/affected_test.sh
+          bash .github/scripts/result_test.sh
+
+      - name: Select affected areas
+        id: affected
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ "$EVENT" == "pull_request" ]]; then
+            areas="$(bash .github/scripts/affected.sh --diff "$BASE" "$HEAD")"
+          else
+            areas="$(bash .github/scripts/affected.sh --all)"
+          fi
+          tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY" <<<"$areas"
+
   commitlint:
     name: Lint commit messages
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
 
     steps:
       - name: Check out repository
@@ -30,10 +75,12 @@ jobs:
         with:
           configFile: commitlint.config.mjs
 
-  verify:
-    name: Verify foundation
+  go:
+    name: Go
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
 
     steps:
       - name: Check out repository
@@ -43,7 +90,45 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version-file: apps/api/go.mod
-          cache-dependency-path: apps/api/go.sum
+          cache-dependency-path: |
+            apps/api/go.sum
+            sdk/go/go.sum
+
+      - name: Check formatting, vet, architecture, and tests
+        run: make quality-go
+
+  database:
+    name: Database
+    needs: changes
+    if: needs.changes.outputs.database == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: |
+            apps/api/go.sum
+            sdk/go/go.sum
+
+      - name: Verify migrations, query plans, and integration suites
+        run: make database-verify
+
+  lounge:
+    name: Lounge
+    needs: changes
+    if: needs.changes.outputs.lounge == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
@@ -52,27 +137,93 @@ jobs:
           cache: npm
           cache-dependency-path: apps/lounge/package-lock.json
 
-      - name: Install OpenSpec
-        run: npm install --global @fission-ai/openspec@1.10.0
-
-      - name: Install Lounge dependencies
+      - name: Install dependencies
         working-directory: apps/lounge
         run: npm ci
 
-      - name: Vet Go modules
-        run: go vet ./apps/api/... ./sdk/go/...
+      - name: Check formatting, tests, and build
+        run: make quality-lounge
 
-      - name: Run quality checks
-        run: make quality
+  design:
+    name: Design tokens and Figma plugin
+    needs: changes
+    if: needs.changes.outputs.design == 'true' || needs.changes.outputs.figma == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
 
-      - name: Build applications
-        run: make build
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
 
-      - name: Verify database migrations
-        run: make migration-verify
+      - name: Check design tokens
+        if: needs.changes.outputs.design == 'true'
+        run: make token-check token-drift-check
 
-      - name: Verify database query plans
-        run: make index-verify
+      - name: Set up Node.js
+        if: needs.changes.outputs.figma == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tools/figma-plugin/package-lock.json
 
-      - name: Verify transactional persistence
-        run: make persistence-verify
+      - name: Install Figma plugin dependencies
+        if: needs.changes.outputs.figma == 'true'
+        working-directory: tools/figma-plugin
+        run: npm ci
+
+      - name: Test and typecheck the Figma plugin
+        if: needs.changes.outputs.figma == 'true'
+        run: make figma-check
+
+  specs:
+    name: Specifications
+    needs: changes
+    if: needs.changes.outputs.specs == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Install OpenSpec
+        run: npm install --global @fission-ai/openspec@1.10.0
+
+      - name: Validate specifications and changes
+        run: make openspec-validate
+
+  result:
+    name: CI result
+    if: always()
+    needs:
+      - changes
+      - commitlint
+      - go
+      - database
+      - lounge
+      - design
+      - specs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Require every selected check to have succeeded
+        env:
+          JOBS: |
+            changes ${{ needs.changes.result }}
+            commitlint ${{ needs.commitlint.result }}
+            go ${{ needs.go.result }} go=${{ needs.changes.outputs.go }}
+            database ${{ needs.database.result }} database=${{ needs.changes.outputs.database }}
+            lounge ${{ needs.lounge.result }} lounge=${{ needs.changes.outputs.lounge }}
+            design ${{ needs.design.result }} design=${{ needs.changes.outputs.design }} figma=${{ needs.changes.outputs.figma }}
+            specs ${{ needs.specs.result }} specs=${{ needs.changes.outputs.specs }}
+        run: bash .github/scripts/result.sh <<<"$JOBS"

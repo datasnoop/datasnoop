@@ -11,5 +11,6 @@ ADRs preserve structural decisions and their rationale. Specs remain the normati
 | [0005](0005-capability-oriented-modular-monolith.md) | Capability-oriented modular monolith | Accepted |
 | [0006](0006-at-least-once-telemetry-delivery.md) | At-least-once telemetry delivery | Accepted |
 | [0007](0007-risk-based-test-strategy.md) | Risk-based test strategy | Accepted |
+| [0008](0008-shared-token-for-telemetry-reads.md) | Shared token for telemetry reads | Accepted |
 
 When replacing a decision, create a new ADR and mark the previous one as superseded; do not rewrite history.

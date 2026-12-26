@@ -21,8 +21,8 @@ secondary. References for tone: Linear, Vercel, Stripe.
 
 The chosen mark is the solid eye-D, recorded in [`design/logo/README.md`](design/logo/README.md). Use only the
 files in `design/logo/final/` and follow [`USAGE.md`](design/logo/final/USAGE.md): the logo is monochrome, never accent
-or severity colored, and the small cut is used below 32 px. In the product UI it takes `color.text.primary` of the
-active theme; standalone logo files stay pure black or white.
+or severity colored, and the small cut is used below 32 px. In the product UI it takes `logo.fg`, which follows
+`color.text.primary` of the active theme; standalone logo files stay pure black or white.
 
 ## Foundations
 

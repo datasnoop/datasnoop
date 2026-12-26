@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: datasnoop
       POSTGRES_PASSWORD: datasnoop
     ports:
-      - "54329:5432"
+      - "127.0.0.1:${DATASNOOP_DATABASE_PORT:-54329}:5432"
     healthcheck:
       # Probe over TCP: the temporary server used during initialization listens only on the Unix socket.
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U datasnoop -d datasnoop_test"]

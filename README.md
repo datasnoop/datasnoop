@@ -5,7 +5,7 @@ DataSnoop is an open-source, self-hosted observability platform designed for ind
 It aims to shorten the path from noticing a production incident to finding its likely cause without requiring users to assemble a fragmented monitoring stack, write a query language, or understand OpenTelemetry internals.
 
 > [!IMPORTANT]
-> DataSnoop is in early implementation. The building blocks of the first investigation journey exist and are tested separately, but the journey does not yet work end to end. See [Project status](#project-status).
+> DataSnoop is in early implementation. The first investigation journey works end to end through the query API, but not yet in the Lounge. See [Project status](#project-status).
 
 ## The first investigation journey
 
@@ -43,17 +43,79 @@ The Go SDK is a reference and dogfooding implementation, not a boundary around t
 
 ## Deterministic incident demonstration
 
-Run the canonical single-service incident dataset with one command:
+With the [server running](#run-the-server), send the canonical single-service incident from a small instrumented application:
 
 ```bash
-go run ./sdk/go/cmd/single-service-demo
+DATASNOOP_INGESTION_TOKEN="local-ingestion-token" go run ./sdk/go/cmd/single-service-demo
 ```
 
-It emits JSON Lines for a successful request, two correlated `/orders/:orderID`
-errors, the correlated structured log, and CPU, memory, and filesystem host measurements.
-The command only prints the dataset; it does not send it to DataSnoop.
+It serves one successful and two failing `/orders/:orderID` requests, logs each failure, and sends the operations, logs, and host measurements to DataSnoop. Set `DATASNOOP_ENDPOINT` if the server is not at `http://127.0.0.1:4317`. Then [query the incident](#query-an-incident) with the environment `default`.
 
 See [Go and direct-OTLP onboarding](docs/development/onboarding.md) for the one-shot SDK path and the advanced exporter path.
+
+## Run the server
+
+You need Go and Docker. From the repository root, start a development database:
+
+```bash
+DATASNOOP_DATABASE_PORT=54330 docker compose -p datasnoop-dev -f infra/postgres/compose.yaml up --wait
+```
+
+Then start the server. It creates its schema and keeps running until you stop it:
+
+```bash
+export DATASNOOP_DATABASE_URL="postgres://datasnoop:datasnoop@127.0.0.1:54330/datasnoop_test?sslmode=disable"
+export DATASNOOP_INGESTION_TOKEN="local-ingestion-token"
+export DATASNOOP_QUERY_TOKEN="local-query-token"
+go run ./apps/api/cmd/datasnoop
+```
+
+Use long random tokens for anything other than local development. Applications send telemetry to `http://127.0.0.1:4317` with the ingestion token, as described in [onboarding](docs/development/onboarding.md).
+
+`docker compose -p datasnoop-dev -f infra/postgres/compose.yaml down --volumes` removes the development database and its data.
+
+### Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATASNOOP_DATABASE_URL` | required | PostgreSQL with the TimescaleDB extension available. |
+| `DATASNOOP_INGESTION_TOKEN` | required | Credential that applications use to send telemetry. |
+| `DATASNOOP_QUERY_TOKEN` | required | Credential for reading telemetry. It must differ from the ingestion token. |
+| `DATASNOOP_GRPC_ADDRESS` | `127.0.0.1:4317` | Ingestion address. |
+| `DATASNOOP_HTTP_ADDRESS` | `127.0.0.1:8080` | Query and health address. |
+| `DATASNOOP_TLS_CERT_FILE`, `DATASNOOP_TLS_KEY_FILE` | none | PEM certificate and key for both addresses. |
+| `DATASNOOP_ALLOW_PLAINTEXT` | `false` | Allows addresses reachable from other machines without TLS, for use behind a TLS proxy or in a private network. |
+| `DATASNOOP_RETENTION_DAYS` | `30` | Days to keep telemetry, from 1 to 365. |
+
+Retention runs at startup and every hour. It removes whole storage periods of seven days, so telemetry can outlive the configured duration by up to one period.
+
+### Query an incident
+
+Check that the server is ready. The health checks need no token:
+
+```bash
+curl --fail --silent --show-error http://127.0.0.1:8080/health/ready && echo ready
+```
+
+Every query is a GraphQL request with the query token. This one lists today's endpoints, those with most errors first:
+
+```bash
+curl --silent --show-error http://127.0.0.1:8080/graphql \
+  --header "Authorization: Bearer local-query-token" \
+  --data @- <<JSON
+{
+  "query": "query(\$from: String!, \$to: String!) { endpoints(service: \"checkout\", environment: \"default\", from: \$from, to: \$to) { items { route requests errors averageDurationMs } nextCursor } }",
+  "variables": { "from": "$(date -u +%Y-%m-%d)T00:00:00Z", "to": "$(date -u +%Y-%m-%d)T23:59:59Z" }
+}
+JSON
+```
+
+Follow the incident with these queries, which take the same service, environment and time window:
+
+1. `occurrences(route: ...)` lists the errors of one route. Add `status` to select one HTTP status.
+2. `occurrence(traceId: ..., spanId: ...)` opens one of them with its `attributes`, `host`, correlated `logs` and `hostContext`. Logs outside the time window are not included. Add `severity` to `logs` to filter them.
+
+`platformDiagnostics` reports how many records were accepted and rejected since the server started. `GET /retention` returns the active retention. Lists return at most 100 items; pass `nextCursor` as `after` to read the next page.
 
 ## Architecture principles
 
@@ -151,12 +213,18 @@ openspec list
 openspec validate --all --strict
 ```
 
-Run the code quality checks, and the database checks that need Docker:
+Run every check, or only those of the area you changed:
 
 ```bash
-make quality
-make integration-test
+make quality              # everything below
+make quality-go           # format, architecture, vet, and tests
+make quality-lounge       # format, tests, and build
+make quality-design       # design tokens and the Figma plugin
+make database-verify      # migrations, query plans, integration and end-to-end tests; needs Docker
+make openspec-validate    # specifications and changes
 ```
+
+See [Project layout](docs/development/layout.md#baseline-commands) for the local prerequisites.
 
 All repository content and source code must be written in English. Agent-user interaction may use the user's preferred language.
 
@@ -165,19 +233,17 @@ Conventional Commits, pull-request expectations, and the mainline policy.
 
 ## Project status
 
-The investigation flow does not yet work end to end. These parts are implemented and tested separately:
+The server receives telemetry over OTLP/gRPC, stores it, applies retention, and answers the whole investigation journey through its query API. End-to-end tests verify this against a real database.
 
-- the authenticated OTLP/gRPC receiver, normalization, and bounded ingestion;
-- TimescaleDB persistence, investigation queries, and scheduled retention;
-- a GraphQL boundary for endpoint summaries, and live delivery over server-sent events;
-- Go SDK bootstrap and HTTP instrumentation, which export operations over OTLP; and
+A Go application that bootstraps the SDK sends its operations, structured logs, and host measurements by itself.
+
+These parts are implemented and tested separately, but not connected to the server:
+
+- live delivery over server-sent events; and
 - the Lounge screens, which show hard-coded data.
 
 The main missing pieces are:
 
-- no server program connects these parts, so there is no DataSnoop process to run;
-- the Lounge does not read data from the API;
-- the Go SDK does not export logs or host measurements; and
-- GraphQL has no occurrence, correlated log, or host context queries.
+- the Lounge does not read data from the API.
 
 [Current state](docs/roadmap/current.md) lists all known gaps and the next item.

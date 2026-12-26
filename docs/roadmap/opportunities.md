@@ -122,6 +122,54 @@ Items in this document are valid but outside the current outcome. Their presence
 
 **Resumption trigger:** another project needs its tokens in Figma, or the maintainer decides to publish the importer on its own.
 
+## Branch protection on `main`
+
+**State:** `deferred`
+
+**Motivation:** `main` accepts merges and direct pushes whatever CI reports. A ruleset that requires `CI result` and `Lint pull request title` would enforce the documented workflow.
+
+**Why not now:** it is a repository setting that only the maintainer can apply, and requiring checks before their names are proven on real runs could block every merge.
+
+**Dependencies:** the per-area CI workflow merged to `main`; stable names for both required checks; a decision on whether the maintainer can bypass the rules.
+
+**Resumption trigger:** the per-area workflow has completed on `main` and on several pull requests, or a failing change reaches `main`.
+
+## CI supply chain hardening
+
+**State:** `deferred`
+
+**Motivation:** workflows use third-party actions by mutable tag, and although Dependabot alerts report known advisories, no workflow updates or scans dependencies. A compromised tag could go unnoticed, and a vulnerable dependency can be merged.
+
+**Why not now:** the workflows have read-only permissions and use no secrets, and actions pinned to commit SHAs go stale without update automation, so both need to arrive together.
+
+**Dependencies:** a dependency update tool covering GitHub Actions, Go, npm, and container images; actions pinned to commit SHAs; a vulnerability scanning policy for Go and npm.
+
+**Resumption trigger:** a workflow gains a secret or write permission, a release or publishing workflow is proposed, or an advisory affects a dependency in use.
+
+## API keys managed in the platform
+
+**State:** `deferred`
+
+**Motivation:** let an administrator create, name and revoke API keys in the platform, so each application or person has a separate credential that can be rotated without restarting the server or updating every client. Today one operator-configured query token and one ingestion token are shared ([ADR 0008](../decisions/0008-shared-token-for-telemetry-reads.md)).
+
+**Why not now:** the shared tokens cover one developer or a small team on a single node, and managed keys need identity storage and a way to authenticate the administrator.
+
+**Dependencies:** an administrator identity and login; persisted keys stored only as hashes; a scope model that keeps read and ingestion access separate; a migration path from the configured tokens.
+
+**Resumption trigger:** an installation needs per-client revocation, attribution or restricted access, or the Lounge starts reading real data for more than one person.
+
+## Keeping telemetry through backend outages
+
+**State:** `deferred`
+
+**Motivation:** the Go SDK discards telemetry when its queue is full, when delivery keeps failing, or when the application stops before the queue is empty, so an outage can lose the evidence of an incident.
+
+**Why not now:** bounded memory and never blocking the application matter more for the first investigation journey, and drops are counted.
+
+**Dependencies:** a disk buffer with size and age limits; protection of sensitive data at rest; duplicate handling for logs and measurements, which have no identity today.
+
+**Resumption trigger:** users report missing telemetry around incidents, or drop counts are routinely above zero.
+
 ## Appearance preferences
 
 **Motivation:** let each user choose how the Lounge looks: Dark, Light or system theme, and the trend chart style (segmented or solid).
