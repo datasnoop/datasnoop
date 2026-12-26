@@ -157,3 +157,15 @@ Items in this document are valid but outside the current outcome. Their presence
 **Dependencies:** an administrator identity and login; persisted keys stored only as hashes; a scope model that keeps read and ingestion access separate; a migration path from the configured tokens.
 
 **Resumption trigger:** an installation needs per-client revocation, attribution or restricted access, or the Lounge starts reading real data for more than one person.
+
+## Logo color wording in `DESIGN.md`
+
+**State:** `deferred`
+
+**Motivation:** `DESIGN.md` says the logo is black or white, but in the product UI it now takes the primary text color of the active theme through the `logo.fg` token. The design contract should state the same rule as [the logo usage guide](../../design/logo/final/USAGE.md).
+
+**Why not now:** the Lounge identity work is editing `DESIGN.md`, and the Lounge does not draw the logo yet.
+
+**Dependencies:** the Lounge identity work merged to `main`.
+
+**Resumption trigger:** the Lounge identity work is merged.
