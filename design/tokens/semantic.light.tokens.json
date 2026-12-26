@@ -392,6 +392,16 @@
     }
   },
   "text": {
+    "page-title": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.display}",
+        "fontSize": "{font.size.36}",
+        "fontWeight": "{font.weight.regular}",
+        "letterSpacing": "{font.tracking.none}",
+        "lineHeight": "{font.line-height.40}"
+      }
+    },
     "display": {
       "$type": "typography",
       "$value": {

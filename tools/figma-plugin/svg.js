@@ -137,4 +137,45 @@ function parseLogo(svg) {
   };
 }
 
-module.exports = { parseLogo, parsePath };
+const toData = ([command, ...n]) => [command].concat(n.map(round)).join(' ');
+
+// A rounded rectangle or a circle as path commands.
+function roundedRect(x, y, w, h, r) {
+  if (!r) return `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+  return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}` +
+    `A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}` +
+    `A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+}
+
+// A Lucide icon (stroked, 24 by 24 grid) as one path data string per element. Elements the
+// vendored icons do not use fail the build.
+function parseIcon(svg) {
+  if (!/viewBox="0 0 24 24"/.test(svg)) throw new Error('Icon needs a 24 by 24 viewBox');
+  const paths = [];
+  const tags = svg.replace(/<!--[\s\S]*?-->/g, '').match(/<[^>]+>/g);
+  tags.forEach((tag) => {
+    const name = /^<\/?([a-z]+)/i.exec(tag)[1];
+    if (name === 'svg') return;
+    const attr = (key, fallback) => {
+      const found = new RegExp('\\s' + key + '="([^"]*)"').exec(tag);
+      if (!found && fallback === undefined) throw new Error('Icon <' + name + '> needs ' + key);
+      return found ? Number(found[1]) : fallback;
+    };
+    let d;
+    if (name === 'path') d = /\sd="([^"]*)"/.exec(tag)[1];
+    else if (name === 'line') d = `M${attr('x1')} ${attr('y1')}L${attr('x2')} ${attr('y2')}`;
+    else if (name === 'rect') d = roundedRect(attr('x', 0), attr('y', 0), attr('width'), attr('height'), attr('rx', 0));
+    else if (name === 'circle') {
+      const cx = attr('cx');
+      const cy = attr('cy');
+      const r = attr('r');
+      d = `M${cx - r} ${cy}A${r} ${r} 0 1 1 ${cx + r} ${cy}A${r} ${r} 0 1 1 ${cx - r} ${cy}Z`;
+    } else throw new Error('Unsupported icon element ' + name);
+    // Lucide starts some relative paths with a lowercase m, which SVG reads as absolute.
+    paths.push(parsePath(d).map(toData).join(' '));
+  });
+  if (!paths.length) throw new Error('Icon has no paths');
+  return paths;
+}
+
+module.exports = { parseLogo, parsePath, parseIcon };

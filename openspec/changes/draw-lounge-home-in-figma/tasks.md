@@ -19,7 +19,19 @@ Do not edit `apps/`, `sdk/`, `.github/`, `design/` or `docs/roadmap/current.md`.
 - [x] 3.1 Compose Home at 1440 px in Dark and Light from instances, with sample data. Verify tests find instances, bound colors and the sample label, and that a second run reports no changes.
 - [x] 3.4 Draw the wordmark in `color.text.primary` and record the rule in `DESIGN.md`. Verify the smoke tests find every Home paint bound.
 - [x] 3.2 Update the plugin README. Verify it lists the new pages and the screen.
-- [ ] 3.3 The maintainer runs the plugin in Figma and reviews Home. Verify by their feedback or approval.
+
+## 4. Review feedback
+
+Follow "Review decisions" in `design.md`. `design/tokens/build_tokens.py` and the files it generates may be edited for the display font and page-title style only. Never run the plugin tests uncapped, they have crashed this machine: from `tools/figma-plugin`, run `node build.js`, then for i in 1 2 3: `SMOKE_SHARD=$i/3 systemd-run --user --scope -q -p MemoryMax=1G -p MemorySwapMax=0 timeout -s KILL 60 node --max-old-space-size=512 test/smoke.js`. Prefix `npm run typecheck` with the same `systemd-run` and `timeout`. Do not run `npm test`.
+
+- [x] 4.1 Add the display font token and page-title style and use it, with the title detail, on Home. Verify `check_tokens.py` passes and a test finds the style only on the title.
+- [x] 4.2 Vendor the Lucide icons with their license and use them. Verify a test finds them in navigation and rows.
+- [x] 4.3 Redraw the pulse strip and app row (scale, limit line, duration text, gaps, wider strip, mono names, current values, neutral borders). Verify tests for 60 minutes, gaps, the limit and the duration text.
+- [x] 4.4 Update `DESIGN.md` (typography, title detail, icons, accent use, pulse strip, app row, font alternatives) and the plugin README. Verify `check_tokens.py` passes and the capped tests pass.
+
+## Workflow follow-up
+
+- The maintainer runs the plugin in Figma and reviews Home; the verdict is recorded at archive.
 
 ## Evidence
 
@@ -28,3 +40,9 @@ Do not edit `apps/`, `sdk/`, `.github/`, `design/` or `docs/roadmap/current.md`.
 - The full smoke run takes over a minute. An earlier apparent memory runaway was one test assertion comparing two different mock nodes with `strictEqual`; the plugin itself does not loop.
 - 3.1 and 3.4: every paint on Home is bound to a variable, the wordmark to `color.text.primary`. All 47 smoke tests pass in the three capped shards, and `check_tokens.py` reports errors=0.
 - Not verified in real Figma (3.3): vector drawing of the wordmark, section placement and overall appearance.
+- 4.1 to 4.4: all 53 smoke tests pass in the three capped shards (each run includes the two shared setup tests), `npm run typecheck` passes under the cap, `check_tokens.py` reports errors=0 and `make architecture-check openspec-validate` passes. The page-title style appears on the two Home titles; the only other use is its specimen in the foundations type scale. `make quality` was not run as a whole, and no Go or Lounge file changed.
+- Upgrade from the previously committed plugin, run on the mock: no conflicts, and a second run reports up to date. This needed a fix for a preview crash on layers redrawn as another type.
+- The generated Home tree was rendered in a headless browser and compared with the approved mockup. This is an approximation, not Figma.
+- Differences from the mockup: application names use `text.code` (13 px) and numbers `text.metric` (24 px) because no larger mono styles exist; the current navigation item keeps its indicator bar (`DESIGN.md` requires a non-color cue); the pulse strip is wider, as `design.md` asks.
+- Open: the side navigation binds `color.bg.surface`, but the `nav.bg` component token still says `color.bg.canvas`. Changing it needs the maintainer's approval.
+- Not verified in real Figma (3.3): the appearance of 4.1 to 4.3, icon centering and the pinned track and limit line.

@@ -121,3 +121,13 @@ Items in this document are valid but outside the current outcome. Their presence
 **Dependencies:** a verified plugin run (met on 2026-12-24); separating token import from the DataSnoop component and pattern definitions; a documented token file format; a decision on whether it stays in this repository.
 
 **Resumption trigger:** another project needs its tokens in Figma, or the maintainer decides to publish the importer on its own.
+
+## Appearance preferences
+
+**Motivation:** let each user choose how the Lounge looks: Dark, Light or system theme, and the trend chart style (segmented or solid).
+
+**Reason for deferral:** the Lounge has no user accounts or preferences screen yet, and every chart style must be built and checked in both themes.
+
+**Dependencies:** user accounts or a stored local preference; a Preferences screen.
+
+**Resumption trigger:** the Preferences screen is designed, or users ask for a different look.

@@ -112,9 +112,10 @@ for px in (8, 12, 16, 20, 24, 28, 32, 36, 40, 56, 224, 320, 480, 1440):
     P[f"size.{px}"] = dim(px)
 P["font.family.sans"] = tok("fontFamily", ["Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"])
 P["font.family.mono"] = tok("fontFamily", ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"])
-for px in (12, 13, 14, 16, 20, 24):
+P["font.family.display"] = tok("fontFamily", ["Archivo Black", "Inter", "system-ui", "sans-serif"])
+for px in (12, 13, 14, 16, 20, 24, 36):
     P[f"font.size.{px}"] = dim(px)
-for px in (16, 20, 24, 28, 32):
+for px in (16, 20, 24, 28, 32, 40):
     P[f"font.line-height.{px}"] = dim(px)
 for n, w in {"regular": 400, "medium": 500, "semibold": 600}.items():
     P[f"font.weight.{n}"] = tok("fontWeight", w)
@@ -234,6 +235,7 @@ def text_style(name, family, size, line, weight, tracking="none"):
         "lineHeight": ref(f"font.line-height.{line}")})
 
 
+text_style("page-title", "display", 36, 40, "regular")
 text_style("display", "sans", 24, 32, "semibold", "tight")
 text_style("title", "sans", 20, 28, "semibold", "tight")
 text_style("heading", "sans", 16, 24, "semibold")

@@ -13,7 +13,8 @@ must be fixed. `python3 design/tokens/check_tokens.py` checks the cited colors a
 5. **Honest data.** Missing, stale, delayed and interrupted never look healthy or empty.
 
 The accent is a deep purple ramp, "Candy Purple" (`#b161e5` in Dark, `#530099` in Light). It marks selection, current location and
-focus on neutral elements only, never a status, a primary button or decoration. Any West Coast influence stays abstract and
+focus on neutral elements, and it draws the [title detail](#title-detail). It never marks a status or a primary button, and it is
+not used as any other decoration. Any West Coast influence stays abstract and
 secondary. References for tone: Linear, Vercel, Stripe.
 
 ## Logo
@@ -47,7 +48,7 @@ token names. The CSS property for `color.bg.canvas` is `--ds-color-bg-canvas`; d
 | `color.action.primary.fg` | `#0e1114` | `#ffffff` | Primary button text |
 | `color.action.danger.bg` | `#feb0a7` | `#880000` | Destructive button |
 | `color.action.danger.fg` | `#0e1114` | `#ffffff` | Destructive button text |
-| `color.accent.default` | `#b161e5` | `#530099` | Indicators, selection, slider |
+| `color.accent.default` | `#b161e5` | `#530099` | Indicators, selection, slider, title detail |
 | `color.accent.on` | `#0e1114` | `#ffffff` | Text on accent |
 | `color.focus.ring` | `#b161e5` | `#530099` | Focus on neutral elements |
 | `color.accent.on-selected` | `#d1aaed` | `#530099` | Label of a selected navigation item, tab, segment or option |
@@ -120,12 +121,14 @@ bar: their left edge belongs to the severity stripe.
 
 ### Typography
 
-Inter for interface text; JetBrains Mono for logs, identifiers, routes and numeric data. Both are OFL-1.1. Load
+Inter for interface text; JetBrains Mono for logs, identifiers, routes and numeric data; Archivo Black for page
+titles only. All three are OFL-1.1. Load
 them self-hosted so the product works offline; fallbacks are in the family tokens.
 
 | Style | Family | Size / line | Weight | Use |
 |---|---|---|---|---|
-| `text.display` | Inter | 24 / 32 | 600 | Page title |
+| `text.page-title` | Archivo Black | 36 / 40 | 400 | Page title, nothing else |
+| `text.display` | Inter | 24 / 32 | 600 | Prominent heading inside a page |
 | `text.title` | Inter | 20 / 28 | 600 | Detail title |
 | `text.heading` | Inter | 16 / 24 | 600 | Section, card title |
 | `text.body` | Inter | 14 / 20 | 400 | Default |
@@ -139,7 +142,25 @@ them self-hosted so the product works offline; fallbacks are in the family token
 
 Numeric columns are right-aligned, use `text.code` and `font-variant-numeric: tabular-nums`. Inter's capital I
 and lowercase l look alike at small sizes, so identifiers always use the mono face. Sentence case everywhere
-except severity names and HTTP methods.
+except severity names and HTTP methods. Application names are identifiers and use the mono face.
+
+The display face is used through `text.page-title` only, never for headings, numbers or controls. Alternatives
+reviewed with the maintainer, all OFL-1.1, if Archivo Black is replaced: Alfa Slab One, Bowlby One, Anton and
+UnifrakturCook. Changing the face means changing `font.family.display`.
+
+### Title detail
+
+Three lines in `color.accent.default`, 56 px wide and 2 px high, 2 px apart, 8 px under the page title. It is the
+only decorative use of the accent. It appears once per screen, under the page title.
+
+### Icons
+
+[Lucide](https://lucide.dev) icons (ISC), stroked on a 24 px grid with a 2 px stroke and round ends, drawn at
+12 to 18 px in the color of the text beside them. The Figma plugin vendors the ones it uses, with their license,
+in [`tools/figma-plugin/icons/`](tools/figma-plugin/icons/LICENSE). Icons are used for navigation (`house`,
+`siren`, `boxes`, `layout-dashboard`, `activity`, `settings`), servers (`server`), time (`clock`), rows that open
+(`chevron-right`) and change indicators (`arrow-up`, `arrow-down`, `minus`). Status and severity keep their own
+shapes and never use a library icon. An icon beside text is decorative; an icon alone needs an accessible name.
 
 ### Grid and layout
 
@@ -252,6 +273,7 @@ State columns: **De** default, **Ho** hover, **Fo** focus, **Ac** active, **Di**
 | Error state | yes | - | yes (action) | - | - | yes | - | yes (retry) |
 | Health summary | yes | - | - | - | - | - | - | - |
 | App health row | yes | - | - | - | - | - | - | - |
+| Incident row | yes | - | - | - | - | - | - | - |
 | Pulse strip | yes | - | - | - | - | - | - | - |
 | Change indicator | yes | - | - | - | - | - | yes | - |
 
@@ -392,7 +414,10 @@ Props are TypeScript shapes to implement; they are not existing code.
 ### Tabs and navigation
 
 - **Anatomy:** side navigation with the logo, the items Home, Incidents, Apps and Dashboards, and Platform and
-  Settings at the bottom; tabs within a detail page.
+  Settings at the bottom; tabs within a detail page. Each navigation item has a Lucide icon and a label; Incidents
+  also shows the number of open incidents.
+- **Surface:** the side navigation sits on `color.bg.surface` with a `color.border.default` edge. Items are inset
+  12 px, 200 px wide, with `corner.control`. Unselected items have no tint.
 - **Variants:** side navigation 224 px, horizontal tabs 40 px high.
 - **Props:** `items`, `current`, `onSelect`, `disabled`.
 - **States:** current uses a `color.accent.on-selected` label, the selected background (navigation only) and a
@@ -430,48 +455,63 @@ Props are TypeScript shapes to implement; they are not existing code.
 
 ### Health summary
 
-- **Anatomy:** card with a one-sentence headline, the number of applications reporting, and one count each for
-  Failing, Degraded and Healthy (shape, label, value in `text.metric`).
-- **Props:** `headline`, `reporting`, `failing`, `degraded`, `healthy`.
-- **Rules:** the headline names the worst state present. Counts keep the same order. Never count an application
-  that sent nothing as healthy.
+- **Anatomy:** one line with a count each for failing, degraded and healthy applications: value in `text.metric`,
+  state shape and words ("1 app failing", "1 degraded", "1 healthy"), all in the state color. No card around it.
+- **Props:** `failing`, `degraded`, `healthy`.
+- **Rules:** counts keep the same order, worst first. Never count an application that sent nothing as healthy.
+
+### Incident row
+
+- **Anatomy:** state chip (shape and word), application name, the measured value with its limit in `text.code`,
+  server, age with a clock icon, and a chevron. Rows share one card with 1 px dividers.
+- **Variants:** Failing, Degraded.
+- **Props:** `state`, `name`, `message`, `server`, `age`.
+- **Rules:** the age matches the time above the limit in the application's pulse strip. Failing first.
 
 ### App health row
 
-- **Anatomy:** one full-width card per application: state (shape and label), name and server count; requests per
-  second, error rate and p95 duration in `text.metric`, each with a change indicator; a pulse strip with its
-  name and a note about gaps.
+- **Anatomy:** one full-width card per application: name (mono), state chip and server count; three numbers in
+  `text.metric`, each with its label and a change indicator; a pulse strip with its axis line. The strip takes at
+  least half of the row.
 - **Variants:** Failing (square with cross, `color.status.danger.fg`), Degraded (triangle,
   `color.status.warning.fg`), Healthy (check, `color.status.success.fg`).
-- **Props:** `name`, `servers`, `state`, `metrics`, `changes`, `minutes`.
-- **Rules:** rows stack so numbers align for comparison; do not replace them with a grid of equal cards. Failing
-  first, then degraded, then healthy.
+- **Props:** `name`, `servers`, `state`, `metrics`, `changes`, `trend`.
+- **Rules:** the numbers are the ones that matter for that application (for example requests, error rate and
+  response time, or queue size, failed jobs and disk used). Headline numbers are current values compared with one
+  hour ago. Only the number that is above its limit takes the state color. The card border is always 1 px
+  `color.border.default`, never a status color. Rows stack so numbers align for comparison; do not replace them
+  with a grid of equal cards. Failing first, then degraded, then healthy.
 
 ### Pulse strip
 
-- **Anatomy:** one 4 px bar per minute of the last hour, 2 px apart, 48 px high at most, aligned to the bottom.
-- **Color:** healthy minutes use `color.meter.fill`, degraded `color.status.warning.fg`, failing
-  `color.status.danger.fg`.
-- **Props:** `minutes: ({ value, state } | null)[]`.
-- **Rules:** height is the measured value and the strip says which one. A missing minute is an empty gap, never a
-  zero-height or healthy bar, and is also stated in text. Higher bars in worse periods must remain readable
-  without color. No gradients, glows or animation.
+- **Anatomy:** 60 segmented bars, one per minute of the last hour: 8 px wide, 3 px apart, up to 70 px high,
+  aligned to the bottom, cut into 6 px segments with 2 px gaps over a `color.meter.track` of the same segments.
+  Under it, one caption line: the measure and its scale (and the limit), the duration above the limit, and "now".
+- **Color:** bars use `color.meter.fill`. Bars above the limit take the application's state color.
+- **Limit:** a dashed 1 px line in `color.text.primary`. A healthy application has no limit line.
+- **Duration:** state shape and text, such as "Above limit for 12 min", matching the open incident. Missing
+  minutes inside that period are counted in the same text ("· 2 min without data").
+- **Props:** `minutes: (number | null)[]`, `scaleMax`, `limit?`, `measure`, `state`.
+- **Rules:** height is proportional to the measured value on the written scale. A missing minute is a dashed
+  outline at full height, never a zero-height or healthy bar, and is also stated in text. Bars above the limit
+  must remain readable without color, against the line. No gradients, glows or animation.
 
 ### Change indicator
 
-- **Anatomy:** shape and text in `text.code-small`, both `color.text.secondary`.
-- **Variants:** up (triangle pointing up), down (triangle pointing down), flat (dash, "No change"), unavailable
-  (clock, "No earlier data").
+- **Anatomy:** 12 px icon and text in `text.code-small`, both `color.text.secondary`.
+- **Variants:** up (`arrow-up`), down (`arrow-down`), flat (`minus`, "no change"), unavailable
+  (`clock`, "No earlier data").
 - **Props:** `direction`, `value?`.
-- **Rules:** always state the signed value and the period compared. Stay neutral: whether a rise is good depends
-  on the number, and there is no threshold to judge it by.
+- **Rules:** state the size of the change (the icon gives its direction) and, once per screen, the period
+  compared. Stay neutral: whether a rise is good depends on the number, not on its direction.
 
 ## Patterns
 
 ### Home
 
-Title, the period compared and, for mock data, a sample-data label. Then the health summary, open incidents as
-banners, and one app health row per application. It answers "is anything wrong right now?" before any detail.
+Page title with its title detail; on the same line, the period compared and, for mock data, a sample-data label.
+Then the health summary, the open incidents as incident rows, and one app health row per application. It answers
+"is anything wrong right now?" before any detail.
 
 ### Filter bar
 
@@ -516,7 +556,7 @@ with the restart time, so a counter reset is not read as an improvement.
 | Label and shape with every severity | A colored dot or stripe as the only signal |
 | Dense, aligned tables with tabular figures | Oversized cards for single numbers, centered numeric columns |
 | Plain sentences ("Connection lost") | Slang, jokes, mascots, themed status words, emoji as icons |
-| Purple only for selection, current location and neutral focus | Real artist names, likenesses or lyrics; drug imagery; palm-and-lowrider clip art |
+| Purple only for selection, current location, neutral focus and the title detail | Real artist names, likenesses or lyrics; drug imagery; palm-and-lowrider clip art |
 | "Unavailable" for missing data | Zeros, green states or blank charts for missing data |
 | Skeletons shaped like the content | Full-page spinners and shimmer effects |
 | Real data or clearly labelled sample data | Invented metrics, fake trends, "AI insight" boxes |

@@ -1788,6 +1788,15 @@
           "Consolas",
           "monospace"
         ]
+      },
+      "display": {
+        "$type": "fontFamily",
+        "$value": [
+          "Archivo Black",
+          "Inter",
+          "system-ui",
+          "sans-serif"
+        ]
       }
     },
     "size": {
@@ -1832,6 +1841,13 @@
           "value": 24,
           "unit": "px"
         }
+      },
+      "36": {
+        "$type": "dimension",
+        "$value": {
+          "value": 36,
+          "unit": "px"
+        }
       }
     },
     "line-height": {
@@ -1867,6 +1883,13 @@
         "$type": "dimension",
         "$value": {
           "value": 32,
+          "unit": "px"
+        }
+      },
+      "40": {
+        "$type": "dimension",
+        "$value": {
+          "value": 40,
           "unit": "px"
         }
       }

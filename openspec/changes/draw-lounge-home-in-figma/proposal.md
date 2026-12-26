@@ -12,7 +12,7 @@ The Figma library holds components but no screens. A hand-drawn Home draft could
 - `DESIGN.md` gains the new data components: health summary, app health row, pulse strip and change indicator.
 - **BREAKING** (Figma file layout): foundations, components and patterns share `01 · Design System`, screens go to `02 · Screens`, and the third page of the Starter plan stays free.
 
-**Non-goals:** other screens; changing `apps/lounge`, the API or CI; new color or type tokens; interactive prototypes; custom dashboards, alert rules or multi-app support in the product.
+**Non-goals:** other screens; changing `apps/lounge`, the API or CI; new color tokens; choosing theme or chart style in the product; interactive prototypes; custom dashboards, alert rules or multi-app support in the product.
 
 ## Capabilities
 
@@ -24,6 +24,7 @@ None.
 
 - `figma-library`: the page set changes, and the file shows the Home screen built from library parts.
 - `design-system`: adds health overview presentation.
+- `visual-identity`: allows a display face for page titles.
 
 ## Impact
 

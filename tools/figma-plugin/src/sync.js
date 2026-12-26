@@ -685,6 +685,7 @@ function nodeFields(node, spec, fresh) {
     list.push({ n: 'vectorPaths', s: spec.vectorPaths.map(function (p) { return p.data; }),
       w: function () { node.vectorPaths = spec.vectorPaths; } });
     list.push(plainField(node, 'strokeCap', spec.strokeCap));
+    if (spec.strokeJoin) list.push(plainField(node, 'strokeJoin', spec.strokeJoin));
   }
   list.push(paintField(node, 'fills', spec.fills, fresh));
   if (type !== 'TEXT') {
@@ -748,6 +749,8 @@ function textFields(node, spec, fresh) {
 async function syncPlacement(node, spec, parent, fresh, label) {
   var list = [plainField(node, 'layoutPositioning', spec.layoutPositioning), plainField(node, 'layoutAlign', spec.layoutAlign)];
   if (spec.rotation !== undefined) list.push(plainField(node, 'rotation', spec.rotation));
+  // Absolute layers with a fixed place, written after the positioning mode.
+  if (spec.pin) list.push(plainField(node, 'x', spec.pin.x), plainField(node, 'y', spec.pin.y));
   await merge(node, list, fresh, label);
   if (!spec.ringOffset || !fresh) return;
   // Set once. The constraints keep the ring around its parent from then on.
@@ -812,6 +815,7 @@ async function syncChildren(node, spec, fresh, label) {
     var child = existing[key];
     delete existing[key];
     var at = label + ' › ' + childSpec.name;
+    var replaced = false; // ours, removed to be drawn as another layer type: not a deletion
     if (child && child.type !== childSpec.type) {
       if (!untouched(child)) {
         note('conflict', at, 'layer type');
@@ -821,10 +825,11 @@ async function syncChildren(node, spec, fresh, label) {
       var old = child;
       act(function () { old.remove(); });
       child = null;
+      replaced = true;
     }
     var isNew = !child;
     if (isNew) {
-      if (!fresh && had.indexOf(key) >= 0 && !run.restore && !existing[key]) {
+      if (!fresh && !replaced && had.indexOf(key) >= 0 && !run.restore && !existing[key]) {
         note('deleted', at);
         continue;
       }
@@ -1004,7 +1009,8 @@ async function syncReferences(node, spec, keys, fresh, label) {
       return f;
     }), fresh || !base.refs, label);
   }
-  if (spec.type === 'INSTANCE' || !spec.children) return;
+  // In a preview, or after a conflict, a layer can still be of its former type, without children.
+  if (spec.type === 'INSTANCE' || !spec.children || !node.children) return;
   var names = childKeys(spec);
   var actual = ownedChildren(node);
   for (var i = 0; i < spec.children.length; i++) {

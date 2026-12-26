@@ -119,17 +119,20 @@
   --ds-size-1440: 1440px;
   --ds-font-family-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --ds-font-family-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ds-font-family-display: "Archivo Black", Inter, system-ui, sans-serif;
   --ds-font-size-12: 12px;
   --ds-font-size-13: 13px;
   --ds-font-size-14: 14px;
   --ds-font-size-16: 16px;
   --ds-font-size-20: 20px;
   --ds-font-size-24: 24px;
+  --ds-font-size-36: 36px;
   --ds-font-line-height-16: 16px;
   --ds-font-line-height-20: 20px;
   --ds-font-line-height-24: 24px;
   --ds-font-line-height-28: 28px;
   --ds-font-line-height-32: 32px;
+  --ds-font-line-height-40: 40px;
   --ds-font-weight-regular: 400;
   --ds-font-weight-medium: 500;
   --ds-font-weight-semibold: 600;
@@ -451,6 +454,12 @@
 
 :root,
 [data-theme] {
+  --ds-text-page-title-family: var(--ds-font-family-display);
+  --ds-text-page-title-size: var(--ds-font-size-36);
+  --ds-text-page-title-weight: var(--ds-font-weight-regular);
+  --ds-text-page-title-tracking: var(--ds-font-tracking-none);
+  --ds-text-page-title-line-height: var(--ds-font-line-height-40);
+  --ds-text-page-title: var(--ds-text-page-title-weight) var(--ds-text-page-title-size) / var(--ds-text-page-title-line-height) var(--ds-text-page-title-family);
   --ds-text-display-family: var(--ds-font-family-sans);
   --ds-text-display-size: var(--ds-font-size-24);
   --ds-text-display-weight: var(--ds-font-weight-semibold);

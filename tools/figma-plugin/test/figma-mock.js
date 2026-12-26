@@ -305,8 +305,10 @@ function createMock(options) {
     },
     async listAvailableFontsAsync() {
       const fonts = [];
-      ['Inter', 'JetBrains Mono'].filter((f) => f !== opts.missingFont).forEach((family) => {
-        ['Regular', 'Medium', family === 'Inter' ? 'Semi Bold' : 'SemiBold'].forEach((style) => {
+      ['Inter', 'JetBrains Mono', 'Archivo Black'].filter((f) => f !== opts.missingFont).forEach((family) => {
+        const styles = family === 'Archivo Black' ? ['Regular'] :
+          ['Regular', 'Medium', family === 'Inter' ? 'Semi Bold' : 'SemiBold'];
+        styles.forEach((style) => {
           fonts.push({ fontName: { family, style } });
         });
       });

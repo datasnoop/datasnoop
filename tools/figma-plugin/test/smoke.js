@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { createMock } = require('./figma-mock');
+const { parseIcon } = require('../svg');
 
 const code = fs.readFileSync(path.join(__dirname, '..', 'code.js'), 'utf8');
 const PAGES = ['01 · Design System', '02 · Screens'];
@@ -165,9 +166,9 @@ test('component sets and variant counts', () => {
     'Badges/Severity': 10, 'Badges/HTTP Status': 10, 'Badges/Connection': 8,
     'Feedback/Skeleton': 6, 'Feedback/Banner': 20, 'Feedback/Empty State': 4, 'Feedback/Error State': 4,
     'Table/Header Cell': 16, 'Table/Cell': 24, 'Table/Row': 20, 'Table/Table': 8,
-    'Logs/Log Row': 104, 'Metrics/Metric Card': 30, 'Navigation/Tab': 12, 'Navigation/Nav Item': 12,
+    'Logs/Log Row': 104, 'Metrics/Metric Card': 30, 'Navigation/Tab': 12, 'Navigation/Nav Item': 84,
     'Navigation/Side Navigation': 2, 'Health/Change Indicator': 8, 'Health/Pulse Strip': 6,
-    'Health/Summary': 2, 'Health/App Row': 6
+    'Health/Summary': 2, 'Health/Incident Row': 4, 'Health/App Row': 6
   });
   const total = Object.values(found).reduce((a, b) => a + b, 0);
   console.log('     ' + Object.keys(found).length + ' components/sets, ' + total + ' component nodes');
@@ -507,7 +508,7 @@ test('adding the Theme property in batches reaches the same library as one run',
   const again = await run(mock);
   assert.match(again.message, /already up to date.*add 0, update 0, keep 0, conflict 0/);
   const sets = rootFrame(mock, 1).findAll((n) => n.type === 'COMPONENT_SET');
-  assert.strictEqual(sets.reduce((s, n) => s + n._children.length, 0), 846);
+  assert.strictEqual(sets.reduce((s, n) => s + n._children.length, 0), 922);
 });
 
 test('a record over the Figma size limit is split and read back', async () => {
@@ -588,11 +589,16 @@ const mainName = (i) => {
 };
 
 test('each health state has its own word and shape', () => {
-  ['Health/App Row', 'Health/Summary'].forEach((name) => {
+  ['Health/App Row', 'Health/Incident Row', 'Health/Summary'].forEach((name) => {
     variantsOf(built, name).forEach((variant) => {
-      const lines = variant.findAll((n) => /^State (Failing|Degraded|Healthy)$/.test(n.name));
+      const lines = variant.findAll((n) => /^(State|Status) (Failing|Degraded|Healthy)$/.test(n.name));
       assert.strictEqual(lines.length, name === 'Health/Summary' ? 3 : 1, name);
-      lines.forEach((line) => assert.strictEqual(line.findOne((n) => n.name === 'State Label').characters, line.name.slice(6)));
+      lines.forEach((line) => {
+        const word = line.findOne((n) => n.name === 'State Label').characters;
+        const state = line.name.split(' ')[1];
+        assert.strictEqual(word, name === 'Health/Summary' && state === 'Failing' ? 'app failing' :
+          name === 'Health/Summary' ? state.toLowerCase() : state);
+      });
     });
   });
   const summary = variantsOf(built, 'Health/Summary')[0];
@@ -600,29 +606,138 @@ test('each health state has its own word and shape', () => {
   assert.strictEqual(new Set(shapes).size, 3, shapes.join(' '));
 });
 
-test('change indicators differ by shape and text', () => {
+// Path data of the vectors inside an icon frame.
+const glyphOf = (frame) => frame.findOne((n) => n.name === 'Glyph').vectorPaths.map((p) => p.data).join('|');
+// The same icon drawn from the vendored file at `size` px.
+const lucide = (name, size) => parseIcon(fs.readFileSync(path.join(__dirname, '..', 'icons', name + '.svg'), 'utf8'))
+  .map((d) => d.replace(/[0-9.]+/g, (n) => String(Math.round(Number(n) * (size / 24) * 1000) / 1000))).join('|');
+const xy = (vector) => {
+  const numbers = vector.vectorPaths.map((p) => p.data.replace(/[A-Z]/g, ' ').trim().split(/\s+/).map(Number)).flat();
+  return { x: numbers.filter((n, i) => i % 2 === 0), y: numbers.filter((n, i) => i % 2 === 1) };
+};
+const barHeight = (vector) => Math.max(...xy(vector).y) - Math.min(...xy(vector).y);
+const textOf = (node, name) => node.findOne((n) => n.type === 'TEXT' && n.name === name).characters;
+
+test('change indicators differ by icon and text', () => {
   const dark = variantsOf(built, 'Health/Change Indicator').filter((v) => v.name.endsWith('Theme=dark'));
-  assert.strictEqual(new Set(dark.map((v) => shapeOf(v.findOne((n) => n.name === 'Shape')))).size, 4);
-  assert.strictEqual(new Set(dark.map((v) => v.findOne((n) => n.name === 'Change').characters)).size, 4);
+  assert.deepStrictEqual(dark.map((v) => glyphOf(v.findOne((n) => n.name === 'Shape'))),
+    ['arrow-up', 'arrow-down', 'minus', 'clock'].map((name) => lucide(name, 12)));
+  assert.strictEqual(new Set(dark.map((v) => textOf(v, 'Change'))).size, 4);
 });
 
-test('pulse strips have one slot per minute, unfilled gaps and heights that separate the periods', () => {
+test('the vendored Lucide icons appear in navigation, app rows and incident rows, with their license', () => {
+  const license = fs.readFileSync(path.join(__dirname, '..', 'icons', 'LICENSE'), 'utf8');
+  assert.match(license, /ISC License[\s\S]*Lucide/);
+  assert.match(code, /Lucide, ISC license/);
+  const nav = variantsOf(built, 'Navigation/Side Navigation')[0];
+  assert.deepStrictEqual(nav.findAll((n) => n.name === 'Icon').map(glyphOf),
+    ['house', 'siren', 'boxes', 'layout-dashboard', 'activity', 'settings'].map((name) => lucide(name, 18)));
+  const badges = nav.findAll((n) => n.name === 'Badge' && n.visible);
+  assert(badges.length === 1 && textOf(badges[0], 'Count') === '2' && badges[0].parent.name === 'Item Incidents', 'count');
+  variantsOf(built, 'Health/App Row').forEach((row) => {
+    assert.strictEqual(glyphOf(row.findOne((n) => n.name === 'Servers').findOne((n) => n.name === 'Icon')),
+      lucide('server', 14));
+  });
+  variantsOf(built, 'Health/Incident Row').forEach((row) => {
+    const icon = (layer) => glyphOf(row.findOne((n) => n.name === layer).findOne((n) => n.name === 'Icon'));
+    assert.strictEqual(icon('Server'), lucide('server', 14));
+    assert.strictEqual(icon('Age'), lucide('clock', 14));
+    assert.strictEqual(glyphOf(row.findOne((n) => n.name === 'Open')), lucide('chevron-right', 16));
+  });
+});
+
+test('pulse strips have 60 segmented minutes on their scale, and dashed gaps', () => {
+  const byId = new Map(built.variables.map((v) => [v.id, v.name]));
+  const paintName = (p) => byId.get(p.boundVariables.color.id);
+  const tops = { failing: 40, degraded: 100, healthy: 50 };
+  const expected = {
+    failing: (i) => (i < 48 ? 1 + ((i * 7) % 11) / 4 : i === 59 ? 29 : 27 + (i * 5) % 5),
+    degraded: (i) => (i === 20 || i === 21 ? null : i < 12 ? 82 + i % 3 : 85.5 + (i - 12) * 5.5 / 47),
+    healthy: (i) => 24 + (i * 13) % 15
+  };
+  variantsOf(built, 'Health/Pulse Strip').forEach((strip) => {
+    const state = /State=(\w+)/.exec(strip.name)[1];
+    const minutes = strip._children.filter((n) => n.name === 'Minute' || n.name === 'Gap');
+    assert.strictEqual(minutes.length, 60, strip.name);
+    assert(strip.width === 60 * 8 + 59 * 3 && strip.width >= 1152 / 2, 'at least half of the row');
+    minutes.forEach((bar, i) => {
+      const value = expected[state](i);
+      if (value === null) {
+        assert(bar.name === 'Gap' && bar.fills.length === 0 && bar.dashPattern.length === 2 && barHeight(bar) === 70,
+          'gap at ' + i);
+        return;
+      }
+      // Height is proportional; a top that falls between two segments ends at the lower one.
+      const h = value / tops[state] * 70;
+      const drawn = barHeight(bar);
+      assert(bar.name === 'Minute' && drawn <= h + 0.01 && drawn >= h - 2.01, strip.name + ' ' + i + ': ' + drawn + ' for ' + h);
+      const ys = xy(bar).y;
+      for (let at = 0; at < ys.length; at += 4) assert(ys[at + 2] - ys[at] <= 6.01, 'segments are 6 px');
+    });
+    const track = strip.findOne((n) => n.name === 'Track');
+    assert(paintName(track.fills[0]).endsWith('meter/track') && track.layoutPositioning === 'ABSOLUTE');
+  });
+});
+
+test('the limit is a dashed line, bars above it take the state color, and text says for how long', () => {
   const byId = new Map(built.variables.map((v) => [v.id, v.name]));
   const color = (bar) => byId.get(bar.fills[0].boundVariables.color.id);
-  let gaps = 0;
+  const cases = { failing: [40, 5, 'danger', 12, ''], degraded: [100, 85, 'warning', 48, ' · 2 min without data'] };
   variantsOf(built, 'Health/Pulse Strip').forEach((strip) => {
-    const bars = strip._children;
-    assert.strictEqual(bars.length, 60, strip.name);
-    bars.filter((b) => b.name === 'Gap').forEach((b) => { gaps++; assert.strictEqual(b.fills.length, 0); });
-    const filled = bars.filter((b) => b.name === 'Minute');
-    filled.forEach((b) => assert(b.fills.length === 1 && b.height >= 10, 'bar without a value'));
-    const heights = (end) => filled.filter((b) => color(b).endsWith(end)).map((b) => b.height);
-    const ranges = [heights('meter/fill'), heights('warning/fg'), heights('danger/fg')].filter((h) => h.length);
-    ranges.slice(1).forEach((high, i) => assert(Math.min(...high) > Math.max(...ranges[i]), strip.name));
+    const state = /State=(\w+)/.exec(strip.name)[1];
+    const line = strip.findOne((n) => n.name === 'Limit');
+    const minutes = strip._children.filter((n) => n.name === 'Minute' || n.name === 'Gap');
+    if (state === 'healthy') {
+      assert(!line && minutes.every((b) => color(b).endsWith('meter/fill')), 'no limit on a healthy application');
+      return;
+    }
+    const [top, limit, tone, age, missing] = cases[state];
+    assert(line.dashPattern.length === 2 && Math.abs(line.y - (70 - limit / top * 70)) < 0.01, 'limit at ' + line.y);
+    minutes.forEach((bar, i) => {
+      if (bar.name === 'Minute') {
+        assert(color(bar).endsWith(i >= 60 - age ? tone + '/fg' : 'meter/fill'), strip.name + ' ' + i);
+      }
+    });
+    variantsOf(built, 'Health/App Row').filter((v) => v.name.startsWith('State=' + state)).forEach((row) => {
+      const note = row.findOne((n) => n.name === 'Duration');
+      assert.strictEqual(textOf(note, 'Duration Text'), 'Above limit for ' + age + ' min' + missing);
+      assert(note.findOne((n) => n.name === 'Shape'), 'state shape beside the duration');
+      assert(textOf(row, 'Scale').includes('limit ' + limit + '%'));
+    });
+    variantsOf(built, 'Health/Incident Row').filter((v) => v.name.startsWith('State=' + state)).forEach((row) => {
+      assert.strictEqual(textOf(row, 'Age Text'), age + ' min ago', 'incident age matches the chart');
+    });
   });
-  assert.strictEqual(gaps, 8, 'four missing minutes in the degraded strip, in both themes');
-  variantsOf(built, 'Health/App Row').filter((v) => v.name.startsWith('State=degraded')).forEach((row) => {
-    assert(texts(row).some((t) => t.startsWith('No data')), 'the gap is also stated in words');
+  variantsOf(built, 'Health/App Row').filter((v) => v.name.startsWith('State=healthy')).forEach((row) => {
+    assert(!row.findOne((n) => n.name === 'Duration') && !textOf(row, 'Scale').includes('limit'));
+  });
+});
+
+test('every card has a neutral 1 px border and names use the monospace face', () => {
+  const byId = new Map(built.variables.map((v) => [v.id, v.name]));
+  const styles = new Map(built.textStyles.map((s) => [s.id, s.name]));
+  const neutral = (n) => assert(n.strokes.length === 1 && n.strokeTopWeight !== 0 &&
+    byId.get(n.strokes[0].boundVariables.color.id).endsWith('color/border/default'), 'border of ' + n.name);
+  variantsOf(built, 'Health/App Row').forEach(neutral);
+  screens(built).forEach((screen) => neutral(screen.findOne((n) => n.name === 'Incident List')));
+  ['Health/App Row', 'Health/Incident Row'].forEach((name) => variantsOf(built, name).forEach((row) => {
+    assert.strictEqual(styles.get(row.findOne((n) => n.name === 'App Name').textStyleId), 'text/code');
+  }));
+});
+
+test('the display style is used only for page titles, with three accent lines on Home', () => {
+  const byId = new Map(built.variables.map((v) => [v.id, v.name]));
+  const style = built.textStyles.find((s) => s.name === 'text/page-title');
+  assert.deepStrictEqual([style.fontName.family, style.fontSize, style.lineHeight.value], ['Archivo Black', 36, 40]);
+  built.textStyles.forEach((s) => assert(s === style || s.fontName.family !== 'Archivo Black', s.name));
+  // The foundations type scale shows a specimen of every style; nothing else may use this one.
+  const users = [1, 2, 3].map((i) => rootFrame(built, i).findAll((n) => n.textStyleId === style.id)).flat();
+  assert.deepStrictEqual(users.map((n) => n.name + ':' + n.characters), ['Page Title:Home', 'Page Title:Home']);
+  screens(built).forEach((screen) => {
+    const lines = screen.findOne((n) => n.name === 'Title Detail');
+    assert.strictEqual(lines.itemSpacing, 2);
+    assert.deepStrictEqual(lines._children.map((l) => [l.width, l.height]), [[56, 2], [56, 2], [56, 2]]);
+    lines._children.forEach((l) => assert(byId.get(l.fills[0].boundVariables.color.id).endsWith('color/accent/default')));
   });
 });
 
@@ -633,6 +748,16 @@ test('the side navigation matches the product sections, with Home current', () =
       ['Home', 'Incidents', 'Apps', 'Dashboards', 'Platform', 'Settings']);
     assert.deepStrictEqual(items.map((i) => i.mainComponentRef.name.split(',')[0] === 'State=selected'),
       [true, false, false, false, false, false]);
+  });
+});
+
+test('the side navigation is a neutral surface with inset, rounded items', () => {
+  const byId = new Map(built.variables.map((v) => [v.id, v.name]));
+  variantsOf(built, 'Navigation/Side Navigation').forEach((nav) => {
+    assert(byId.get(nav.fills[0].boundVariables.color.id).endsWith('color/bg/surface'));
+    nav.findAll((n) => n.type === 'INSTANCE').forEach((item) => {
+      assert(item.width === 200 && item.topLeftRadius === 6, item.name);
+    });
   });
 });
 
@@ -666,7 +791,7 @@ test('Home is built from instances, text styles and variables, and is labelled a
     });
     assert.strictEqual(used['Navigation/Side Navigation'], 1);
     assert.strictEqual(used['Health/Summary'], 1);
-    assert.strictEqual(used['Feedback/Banner'], 2);
+    assert.strictEqual(used['Health/Incident Row'], 2);
     assert.strictEqual(used['Health/App Row'], 3);
     assert.strictEqual(used['Health/Pulse Strip'], 3);
     assert.strictEqual(used['Health/Change Indicator'], 9);
@@ -679,9 +804,8 @@ test('Home is built from instances, text styles and variables, and is labelled a
       assert(!wrong.includes(byId.get(p.boundVariables.color.id).collection.name), n.name + ' uses the other theme');
     }));
     const shown = texts(screen);
-    ['Sample data, not live telemetry', 'checkout-api is failing', 'payments-worker is degraded', 'catalog-api',
-      '912 ms', 'No change'].forEach((t) => assert(shown.includes(t), 'missing text ' + t));
-    screen.findAll((n) => n.name === 'Action').forEach((n) => assert.strictEqual(n.visible, false));
+    ['Sample data', 'checkout', 'billing', 'catalog', 'Error rate 29% (limit 5%)', 'Disk 91% used (limit 85%)',
+      '1,840', 'no change'].forEach((t) => assert(shown.includes(t), 'missing text ' + t));
   });
 });
 
@@ -727,6 +851,17 @@ test('a three-page file is updated to two pages, keeping ids and user edits', as
   const writes = mock.state.writes;
   assert.match((await run(mock)).message, /nothing changed/);
   assert.strictEqual(mock.state.writes, writes);
+});
+
+test('a layer redrawn as another type is replaced, not reported as deleted', async () => {
+  const mock = await library();
+  // A frame replaces a polygon: the preview must cope with the old layer having no children.
+  const source = nextVersion(null, [["var arrow = shape(c, 'triangle', 'Sort Arrow', 8, 8, V('table.header-fg'));",
+    "var arrow = icon(c, 'Sort Arrow', 'arrow-up', 12, V('table.header-fg'));"]]);
+  const result = await run(mock, null, source);
+  assert.strictEqual(result.list('deleted').length, 0, result.list('deleted').slice(0, 3).join(' | '));
+  assert(find(mock, 0, 'Table/Header Cell')._children.every((v) => v.findOne((n) => n.name === 'Sort Arrow').type === 'FRAME'));
+  assert.match((await run(mock, null, source)).message, /already up to date/);
 });
 
 test('a former page that holds the maintainer\'s content is kept', async () => {

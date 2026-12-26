@@ -18,6 +18,17 @@
 - **Navigation:** Home, Incidents, Apps, Dashboards; Platform and Settings at the bottom. The `Side Navigation` component is updated to match.
 - **Design guidance:** the Impeccable skill's operate mode and craft floor guide the work. `DESIGN.md` stays the authority.
 
+## Review decisions (2026-12-25)
+
+The maintainer reviewed Home in Figma and approved a mockup that replaces the choices above where they differ.
+
+- **Page title:** Archivo Black (OFL-1.1) through a new display font token and page-title text style, used only for the page title. Alfa Slab One, Bowlby One, Anton and UnifrakturCook are recorded in `DESIGN.md` as alternatives. Application names use the monospace face, as identifiers do.
+- **Title detail:** three accent lines, 56 px wide and 2 px high, 2 px apart, under the page title.
+- **Icons:** the needed Lucide icons (ISC) are vendored in the plugin with their license notice and replace the placeholder shapes in navigation, server, time and change indicators. Status and severity keep their shapes.
+- **Pulse strip:** 60 segmented bars, one per minute, 6 px segments with 2 px gaps, height proportional to the value on a written scale. A dashed line marks the limit, bars above it take the state color, and text with the state icon says how long. Missing minutes are dashed gaps, counted in that text. A healthy application has no limit line. The strip is wider than before: at least half of the row.
+- **Data consistency:** headline numbers are current values compared with one hour ago; the time above the limit matches the incident age.
+- **Borders and navigation:** 1 px neutral borders on every card, never status colored; neutral side navigation.
+
 ## Risks / Trade-offs
 
 - [Moving nodes between pages could touch the maintainer's edits] → Move whole nodes, test with edited layers, and the plugin saves a version first.

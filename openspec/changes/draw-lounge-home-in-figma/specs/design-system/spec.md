@@ -2,6 +2,13 @@
 
 ## ADDED Requirements
 
+### Requirement: Readable trend charts
+A trend chart SHALL state its measure and scale, and where a limit applies it SHALL mark the limit and say in text how long the value has been above it.
+
+#### Scenario: Value above its limit
+- **WHEN** an application's value is above its limit
+- **THEN** the chart shows the limit line, and text with the state shape gives the duration, matching the open incident
+
 ### Requirement: Health overview
 A health overview SHALL show how many applications are failing, degraded and healthy, and for each application its state, main numbers, change against the previous period and recent trend.
 
