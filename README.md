@@ -43,15 +43,13 @@ The Go SDK is a reference and dogfooding implementation, not a boundary around t
 
 ## Deterministic incident demonstration
 
-Run the canonical single-service incident dataset with one command:
+With the [server running](#run-the-server), send the canonical single-service incident from a small instrumented application:
 
 ```bash
-go run ./sdk/go/cmd/single-service-demo
+DATASNOOP_INGESTION_TOKEN="local-ingestion-token" go run ./sdk/go/cmd/single-service-demo
 ```
 
-It emits JSON Lines for a successful request, two correlated `/orders/:orderID`
-errors, the correlated structured log, and CPU, memory, and filesystem host measurements.
-The command only prints the dataset; it does not send it to DataSnoop.
+It serves one successful and two failing `/orders/:orderID` requests, logs each failure, and sends the operations, logs, and host measurements to DataSnoop. Set `DATASNOOP_ENDPOINT` if the server is not at `http://127.0.0.1:4317`. Then [query the incident](#query-an-incident) with the environment `default`.
 
 See [Go and direct-OTLP onboarding](docs/development/onboarding.md) for the one-shot SDK path and the advanced exporter path.
 
@@ -237,6 +235,8 @@ Conventional Commits, pull-request expectations, and the mainline policy.
 
 The server receives telemetry over OTLP/gRPC, stores it, applies retention, and answers the whole investigation journey through its query API. End-to-end tests verify this against a real database.
 
+A Go application that bootstraps the SDK sends its operations, structured logs, and host measurements by itself.
+
 These parts are implemented and tested separately, but not connected to the server:
 
 - live delivery over server-sent events; and
@@ -244,7 +244,6 @@ These parts are implemented and tested separately, but not connected to the serv
 
 The main missing pieces are:
 
-- the Lounge does not read data from the API; and
-- the Go SDK exports operations, but not logs or host measurements.
+- the Lounge does not read data from the API.
 
 [Current state](docs/roadmap/current.md) lists all known gaps and the next item.

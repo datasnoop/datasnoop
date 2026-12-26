@@ -31,20 +31,19 @@ Plan a vertical slice that lets an instrumented application send telemetry and l
 
 ## Next item
 
-Propose a change that makes a Go application send everything by itself: logs and host measurements from the Go SDK, visible through the query API.
+Review and accept `go-application-sends-logs-and-host-measurements`, which is implemented.
 
 ### Order of following work
 
-1. The Go SDK sends logs and host measurements.
-2. The Lounge shows real data, live delivery and onboarding diagnostics.
-3. Hardening against bad input and load: the known gaps not covered above.
+1. The Lounge shows real data, live delivery and onboarding diagnostics.
+2. Hardening against bad input and load: the known gaps not covered above.
 
 Applying the visual identity to the Lounge, still with hard-coded data, runs in parallel as its own change.
 
 ### Known gaps
 
 - Live delivery exists but the server does not expose it.
-- The Go SDK exports no logs or host measurements, and the demo only prints JSON.
+- The query API does not list logs that belong to no operation.
 - The Lounge shows hard-coded data.
 - Platform diagnostics report counts but not the reasons for rejection.
 - Workload tasks 8.5 to 8.7 are checked off without system runs.
@@ -53,7 +52,9 @@ Applying the visual identity to the Lounge, still with hard-coded data, runs in 
 - Resource attributes other than service, environment, host and source role are not stored. Storing them needs a schema change, because the unique index on `resources` limits their size.
 - Query pages use offsets, so telemetry that arrives inside the window while a client pages can repeat or hide items.
 - Queries and ingestion share one database connection pool.
-- The SDK memory measurement is process memory, the package does not build on Windows, the HTTP wrapper hides streaming and hijacking, and log groups are dropped.
+- The SDK HTTP wrapper hides streaming and hijacking.
+- The SDK identifies a host by its hostname, which changes when a container is redeployed.
+- In a container, the SDK measures CPU and memory of the whole machine, not against the limits of the container.
 - No decision covers how browser users authenticate to the Lounge and live delivery (follow-up in ADR 0008).
 - The repository has no license.
 - The documented export deadline, message size limit, concurrency limit and retry delay are not enforced by the receiver.
@@ -473,3 +474,31 @@ Applying the visual identity to the Lounge, still with hard-coded data, runs in 
 - Merged as pull request #16. The maintainer accepted `investigate-errors-through-api`, its requirements are in `openspec/specs/`, and the change is archived.
 - A static security review of the merged changes found no high or medium severity vulnerabilities. It excluded denial of service and general hardening.
 - Next unit: the follow-up proposal under Next item.
+
+### 2026-12-25 — Go SDK logs and host measurements proposed
+
+- Proposed `go-application-sends-logs-and-host-measurements`: the Go SDK delivers logs and host measurements by itself, visible on the occurrence they belong to.
+- The proposal breaks the unreleased SDK API and leaves listing logs without an operation out of scope.
+- Evidence: `openspec validate go-application-sends-logs-and-host-measurements --strict` passed. No application code changed.
+- Next unit: the maintainer's review of the proposal, then task 1.1.
+
+### 2026-12-25 — Go applications send logs and host measurements
+
+- Implemented `go-application-sends-logs-and-host-measurements`: after `Bootstrap`, the SDK delivers operations, `slog` records and whole-host measurements with one identity, counts drops per signal and shuts down within the caller's deadline.
+- The demonstration is now an application that sends the incident; the end-to-end tests run it against the server.
+- Evidence: `make quality`, `make build`, `make failure-injection-verify`, Windows and macOS builds of the SDK and `openspec validate --all --strict` passed; the `README.md` demonstration and endpoint query ran as written.
+- Next unit: the maintainer's review of pull request #18, then the verdict and archive.
+
+### 2026-12-25 — Review corrections for Go SDK delivery
+
+- An independent review found that queued logs kept the application's full original text in memory, that values redacted by their own type were exported raw, and that shutdown could cancel, lose or miscount telemetry.
+- Revised the spec, design and tasks of `go-application-sends-logs-and-host-measurements`, then corrected the SDK: queued logs are copied and limited to 16 MiB, values keep the redaction their type defines, and shutdown finishes deliveries in progress, stops at its deadline and counts everything else.
+- Evidence: the new regression tests failed on the previous code and pass now, also repeated under the race detector; `make quality` passed, with a second host in the end-to-end test.
+- Next unit: the maintainer's review of pull request #18, then the verdict and archive.
+
+### 2026-12-25 — Review details for Go SDK delivery
+
+- `Bootstrap` refuses service names that ingestion would reject, custom log levels are sent under a standard severity with the original kept as an attribute, and CPU is measured over at least one second.
+- Documented how the deployment environment is chosen.
+- Evidence: `make quality` passed, with tests for each detail.
+- Next unit: the maintainer's review of pull request #18, then the verdict and archive.

@@ -15,6 +15,8 @@ import (
 
 	"github.com/datasnoop/datasnoop/sdk/go"
 	"go.opentelemetry.io/otel"
+	logsv1 "go.opentelemetry.io/proto/otlp/collector/logs/v1"
+	metricsv1 "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
 	tracev1 "go.opentelemetry.io/proto/otlp/collector/trace/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
@@ -74,6 +76,8 @@ func TestHTTPSEndpointIgnoresAmbientInsecureConfiguration(t *testing.T) {
 	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://"+receiver.address)
 	t.Setenv("OTEL_EXPORTER_OTLP_INSECURE", "true")
 	t.Setenv("OTEL_EXPORTER_OTLP_TRACES_INSECURE", "true")
+	t.Setenv("OTEL_EXPORTER_OTLP_LOGS_INSECURE", "true")
+	t.Setenv("OTEL_EXPORTER_OTLP_METRICS_INSECURE", "true")
 
 	if err := exportOneOperation(t, "https://"+receiver.address, 2*time.Second); err == nil {
 		t.Fatal("export succeeded against a server without TLS support")
@@ -97,6 +101,8 @@ func clearExporterEnvironment(t *testing.T) {
 	for _, name := range []string{"ENDPOINT", "INSECURE", "CERTIFICATE", "CLIENT_CERTIFICATE", "CLIENT_KEY"} {
 		t.Setenv("OTEL_EXPORTER_OTLP_"+name, "")
 		t.Setenv("OTEL_EXPORTER_OTLP_TRACES_"+name, "")
+		t.Setenv("OTEL_EXPORTER_OTLP_LOGS_"+name, "")
+		t.Setenv("OTEL_EXPORTER_OTLP_METRICS_"+name, "")
 	}
 }
 
@@ -140,6 +146,8 @@ func startReceiver(t *testing.T, options ...grpc.ServerOption) *traceReceiver {
 	receiver := &traceReceiver{address: listener.Addr().String(), listener: &recordingListener{Listener: listener}}
 	server := grpc.NewServer(options...)
 	tracev1.RegisterTraceServiceServer(server, receiver)
+	logsv1.RegisterLogsServiceServer(server, &logsv1.UnimplementedLogsServiceServer{})
+	metricsv1.RegisterMetricsServiceServer(server, &acceptingMetrics{})
 	go server.Serve(receiver.listener)
 	t.Cleanup(server.Stop)
 	return receiver
@@ -151,6 +159,14 @@ func (receiver *traceReceiver) Export(ctx context.Context, _ *tracev1.ExportTrac
 	defer receiver.mutex.Unlock()
 	receiver.tokens = append(receiver.tokens, incoming.Get("x-datasnoop-token")...)
 	return &tracev1.ExportTraceServiceResponse{}, nil
+}
+
+type acceptingMetrics struct {
+	metricsv1.UnimplementedMetricsServiceServer
+}
+
+func (*acceptingMetrics) Export(context.Context, *metricsv1.ExportMetricsServiceRequest) (*metricsv1.ExportMetricsServiceResponse, error) {
+	return &metricsv1.ExportMetricsServiceResponse{}, nil
 }
 
 func (receiver *traceReceiver) deliveredTokens() []string {

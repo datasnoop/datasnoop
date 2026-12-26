@@ -71,8 +71,13 @@ func (server *server) sendLogs(records ...*logsv1.LogRecord) (int64, error) {
 
 func (server *server) sendCPU(host string, at time.Time, value float64) {
 	server.t.Helper()
+	server.sendCPUFrom(resource(host), at, value)
+}
+
+func (server *server) sendCPUFrom(source *resourcev1.Resource, at time.Time, value float64) {
+	server.t.Helper()
 	response, err := collectormetricsv1.NewMetricsServiceClient(server.telemetry).Export(withToken(ingestionToken), &collectormetricsv1.ExportMetricsServiceRequest{
-		ResourceMetrics: []*metricsv1.ResourceMetrics{{Resource: resource(host), ScopeMetrics: []*metricsv1.ScopeMetrics{{Metrics: []*metricsv1.Metric{{
+		ResourceMetrics: []*metricsv1.ResourceMetrics{{Resource: source, ScopeMetrics: []*metricsv1.ScopeMetrics{{Metrics: []*metricsv1.Metric{{
 			Name: "system.cpu.utilization", Unit: "1",
 			Data: &metricsv1.Metric_Gauge{Gauge: &metricsv1.Gauge{DataPoints: []*metricsv1.NumberDataPoint{{TimeUnixNano: uint64(at.UnixNano()), Value: &metricsv1.NumberDataPoint_AsDouble{AsDouble: value}}}}},
 		}}}}}},
