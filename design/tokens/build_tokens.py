@@ -381,6 +381,8 @@ comp("skeleton", bg="color.bg.subtle", radius="corner.tag", line="size.12")
 comp("error-state", padding="spacing.section", gap="spacing.related", radius="corner.card",
      bg="color.status.danger.bg", border="color.status.danger.border", icon="color.status.danger.fg",
      title="color.text.primary", body="color.text.secondary")
+# Logo ink in the product UI follows the theme text; the logo never takes accent or status color.
+comp("logo", fg="color.text.primary")
 comp("focus", ring="color.focus.ring", width="stroke.focus", offset="stroke.focus-offset")
 # An element that carries a status color uses it for its ring; neutral ones keep `focus.ring`.
 comp("focus", ring_success="color.status.success.fg", ring_warning="color.status.warning.fg",

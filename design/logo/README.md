@@ -28,6 +28,14 @@ Judgment: the small cut reads as a sideways glance at 24 px. At 16 px the pupil 
 barely visible and it is slightly softer than the square cut that it replaced. This was not user tested,
 and no trademark search or real browser-tab check was done.
 
+## Color
+
+The logo stays monochrome. A color study found that a hue would collide with the meaning of the
+accent color, so no brand hue was adopted. Standalone files are pure black or white, and the
+product UI draws the logo in the primary text color through the `logo.fg` token. Raster favicons
+use a black tile so that the white mark does not depend on the browser's tab color. See the
+[usage rules](final/USAGE.md).
+
 ## Concept round
 
 ![Concept overview](concept-overview.png)
