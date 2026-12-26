@@ -235,14 +235,39 @@ async function merge(object, fields, fresh, label) {
 }
 
 // True when nothing the plugin wrote on this node, or inside it, was edited since.
-function untouched(node) {
+async function untouched(node) {
+  if (node.type === 'INSTANCE') return untouchedInstance(node);
   var base = readJson(node, BASE, {});
   var clean = Object.keys(base).every(function (name) {
     return name === 'main' || name === 'children' || same(read(node, name), base[name].c);
   });
   if (!clean) return false;
-  if (node.type === 'INSTANCE' || !node.children) return true;
-  return node.children.every(function (child) { return owned(child) && untouched(child); });
+  if (!node.children) return true;
+  for (var i = 0; i < node.children.length; i++) {
+    if (!owned(node.children[i]) || !(await untouched(node.children[i]))) return false;
+  }
+  return true;
+}
+
+// An instance follows its component: layers, styles and sizes change when the component does.
+// It also inherits the component's record, so a value counts as an edit only if it differs both
+// from what was recorded and from what the component has now. Name and placement are its own.
+async function untouchedInstance(node) {
+  var base = readJson(node, BASE, {});
+  var main = await node.getMainComponentAsync();
+  if (base.main && (!main || main.id !== base.main.c)) return false; // swapped by the user
+  return Object.keys(base).every(function (name) {
+    // Resizing an instance also fixes its sizing modes; the sizes themselves are compared.
+    if (name === 'main' || name === 'children' || /SizingMode$/.test(name)) return true;
+    var isProp = name.indexOf('prop:') === 0;
+    var current = read(node, name);
+    if (same(current, base[name].c)) return true;
+    // The component no longer has this layer or property, so there is nothing left to have edited.
+    if ((isProp || name.indexOf('text:') === 0) && current === null) return true;
+    if (!main || name === 'name' || name.indexOf('layout') === 0) return false;
+    var owner = isProp && main.parent.type === 'COMPONENT_SET' ? main.parent : main;
+    return same(current, read(owner, name));
+  });
 }
 
 // ---- preflight
@@ -817,7 +842,7 @@ async function syncChildren(node, spec, fresh, label) {
     var at = label + ' › ' + childSpec.name;
     var replaced = false; // ours, removed to be drawn as another layer type: not a deletion
     if (child && child.type !== childSpec.type) {
-      if (!untouched(child)) {
+      if (!(await untouched(child))) {
         note('conflict', at, 'layer type');
         if (!run.overwrite) continue;
       }
@@ -848,16 +873,17 @@ async function syncChildren(node, spec, fresh, label) {
     previous = child;
   }
   // Layers that are no longer in the source are removed only if nobody touched them.
-  Object.keys(existing).forEach(function (key) {
-    var child = existing[key];
+  async function removeObsolete(key, child) {
     if (key.indexOf('#') < 0 || child.type === 'COMPONENT' || child.type === 'COMPONENT_SET') return;
-    if (containsComponent(child) || !untouched(child)) note('keep', label + ' › ' + child.name, 'no longer in the source');
+    if (containsComponent(child) || !(await untouched(child))) note('keep', label + ' › ' + child.name, 'no longer in the source');
     else {
       note('update', label + ' › ' + child.name, 'obsolete layer removed');
       act(function () { child.remove(); });
       has = has.filter(function (k) { return k !== key; });
     }
-  });
+  }
+  var left = Object.keys(existing);
+  for (var k = 0; k < left.length; k++) await removeObsolete(left[k], existing[left[k]]);
   if (!run.dry) {
     base = readJson(node, BASE, {});
     base.children = has;

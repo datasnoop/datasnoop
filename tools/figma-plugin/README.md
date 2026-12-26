@@ -115,13 +115,15 @@ Automated (Node 18 or later):
 ```bash
 node build.js && node test/smoke.js [tokenDir]   # mock `figma` object, end to end
 npm install && npm run typecheck                 # optional, needs the dev dependencies
-SMOKE_SHARD=1/3 node test/smoke.js               # one slice of the tests (1/3, 2/3, 3/3)
+SMOKE_SHARD=1/6 node test/smoke.js               # one slice of the tests (1/6 to 6/6)
 ```
 
 The full smoke run takes over a minute. A failing `assert.strictEqual` between two mock nodes makes Node
 diff the whole node graph and exhaust memory, so compare nodes with `assert(a === b, message)`.
 
-The smoke test uses a mock with no layout engine and no propagation from main components to instances.
+The smoke test uses a mock with no layout engine and a simplified propagation from main components to
+instances. The upgrade tests build earlier plugin versions from the Git history, so they need the clone to
+hold those commits.
 In real Figma, check:
 
 1. Two pages, and no overlapping or clipped content. Focus rings sit 2 px outside controls (inside rows).

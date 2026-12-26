@@ -22,7 +22,7 @@ Do not edit `apps/`, `sdk/`, `.github/`, `design/` or `docs/roadmap/current.md`.
 
 ## 4. Review feedback
 
-Follow "Review decisions" in `design.md`. `design/tokens/build_tokens.py` and the files it generates may be edited for the display font and page-title style only. Never run the plugin tests uncapped, they have crashed this machine: from `tools/figma-plugin`, run `node build.js`, then for i in 1 2 3: `SMOKE_SHARD=$i/3 systemd-run --user --scope -q -p MemoryMax=1G -p MemorySwapMax=0 timeout -s KILL 60 node --max-old-space-size=512 test/smoke.js`. Prefix `npm run typecheck` with the same `systemd-run` and `timeout`. Do not run `npm test`.
+Follow "Review decisions" in `design.md`. `design/tokens/build_tokens.py` and the files it generates may be edited for the display font and page-title style only. Never run the plugin tests uncapped, they have crashed this machine: from `tools/figma-plugin`, run `node build.js`, then for i in 1 to 6: `SMOKE_SHARD=$i/6 systemd-run --user --scope -q -p MemoryMax=1G -p MemorySwapMax=0 timeout -s KILL 60 node --max-old-space-size=512 test/smoke.js`. Prefix `npm run typecheck` with the same `systemd-run` and `timeout`. Do not run `npm test`.
 
 - [x] 4.1 Add the display font token and page-title style and use it, with the title detail, on Home. Verify `check_tokens.py` passes and a test finds the style only on the title.
 - [x] 4.2 Vendor the Lucide icons with their license and use them. Verify a test finds them in navigation and rows.
@@ -31,6 +31,8 @@ Follow "Review decisions" in `design.md`. `design/tokens/build_tokens.py` and th
 
 - [x] 4.5 Add the 18 px mono name style and 28 px mono number style to the tokens and use them on Home. `design/tokens/build_tokens.py` and its generated files may be edited for these and for 4.6. Verify `check_tokens.py` passes and a test finds the styles on names and numbers.
 - [x] 4.6 Point `nav.bg` to `color.bg.surface`, bind the side navigation to it, and update `DESIGN.md` and the plugin README for 4.5 and 4.6. Verify `check_tokens.py` passes and the capped tests pass.
+
+- [x] 4.7 Fix updates leaving replaced layers on Home: after updating a file built by the plugin at commit `b485e46`, the old `Health Summary`, `Incident danger`, `Incident warning` and `App checkout-api`, `App payments-worker`, `App catalog-api` instances remain in `Screens/Home/Dark` and `/Light` (seen in real Figma on 2026-12-26). Remove replaced plugin-placed layers the maintainer never edited, keep edited ones and report them. A file that already holds these leftovers, after later updates, must also be cleaned. Verify tests that update mock files built by `git show b485e46:` and by `b485e46` then `c49d7e3` sources and compare Home's layer tree with a fresh build, plus one with an edited old layer (kept). Run tests capped as described above.
 
 ## Workflow follow-up
 
@@ -53,3 +55,7 @@ Follow "Review decisions" in `design.md`. `design/tokens/build_tokens.py` and th
 - All 53 smoke tests pass in the three capped shards, `npm run typecheck` passes under the cap, `check_tokens.py` reports errors=0 and `make quality` passes as a whole.
 - Upgrade from the committed plugin, run on the mock: add 7, update 51, no conflicts, and the next run reports up to date.
 - Not verified in real Figma (3.3): how the larger mono styles fit the rows.
+- 4.7 cause: a placed instance inherits its component's plugin record, so values that followed a changed component looked like hand edits. This kept the old layers on Home and the old `Numbers` metrics in the failing and healthy row variants. An instance value now counts as edited only if it differs both from the record and from its component; sizing modes are ignored because resizing sets them.
+- 4.7 checks: the mock now models the inherited plugin data, component changes reaching instances and resizing fixing the sizing modes. Upgrade tests start from `b485e46`, from `b485e46` then `c49d7e3`, and from those then `55831b4`, and compare Home and every component variant with a fresh build. They also cover the 12 instances deleted by hand (no errors, not recreated) and edited old layers (kept and reported). All 54 smoke tests pass in six capped shards (`SMOKE_SHARD=1/6` to `6/6`, each run includes the two shared setup tests; three shards no longer fit the 60 s limit), `npm run typecheck` passes under the cap, `check_tokens.py` reports errors=0 and `make quality` passes.
+- 4.7 limit: as before, a hand change to a paint or shape on a layer inside an instance is not detected, so it does not keep an obsolete instance.
+- Not verified in real Figma (3.3): that the next run removes the old row metrics and that the pulse strip fits the screen.

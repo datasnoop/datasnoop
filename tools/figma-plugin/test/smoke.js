@@ -1,7 +1,9 @@
 'use strict';
 // Runs code.js end to end against the mock. Usage: node build.js && [SMOKE_SHARD=i/n] node test/smoke.js
 const assert = require('assert');
+const { execFileSync } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const vm = require('vm');
 const { createMock } = require('./figma-mock');
@@ -890,6 +892,133 @@ test('a former page that holds the maintainer\'s content is kept', async () => {
   const writes = mock.state.writes;
   await run(mock);
   assert.strictEqual(mock.state.writes, writes);
+});
+
+// The plugin as it was at an earlier commit, built from that commit's own sources and tokens.
+const releases = {};
+function release(commit) {
+  if (releases[commit]) return releases[commit];
+  const repo = path.join(__dirname, '..', '..', '..');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'datasnoop-' + commit + '-'));
+  try {
+    const paths = execFileSync('git', ['ls-tree', '-r', '--name-only', commit, '--',
+      'tools/figma-plugin', 'design/tokens', 'design/logo/final'], { cwd: repo, encoding: 'utf8' }).trim().split('\n');
+    paths.forEach((file) => {
+      fs.mkdirSync(path.join(dir, path.dirname(file)), { recursive: true });
+      fs.writeFileSync(path.join(dir, file), execFileSync('git', ['show', commit + ':' + file], { cwd: repo }));
+    });
+    execFileSync(process.execPath, [path.join(dir, 'tools', 'figma-plugin', 'build.js')], { stdio: 'ignore' });
+    releases[commit] = fs.readFileSync(path.join(dir, 'tools', 'figma-plugin', 'code.js'), 'utf8');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  return releases[commit];
+}
+
+// Component sets are listed by name: a set added by an update follows the ones already there.
+function layers(node, depth) {
+  let children = node.children || [];
+  if (children.some((c) => c.type === 'COMPONENT_SET' || c.type === 'COMPONENT')) {
+    children = children.slice().sort((a, b) => a.name.localeCompare(b.name));
+  }
+  return children.reduce((all, child) => all.concat(layers(child, depth + 1)),
+    ['  '.repeat(depth) + node.type + ' ' + node.name]);
+}
+// Home with the layers inside its instances, and every component variant.
+const fileLayers = (mock) => ({ home: layers(rootFrame(mock, 3), 0), components: layers(rootFrame(mock, 1), 0) });
+let fresh = null;
+async function freshLayers() {
+  if (!fresh) fresh = fileLayers(await library());
+  return fresh;
+}
+
+// What the maintainer saw: placed layers of the first Home left beside their replacements.
+const LEFTOVERS = ['Health Summary', 'Incident danger', 'Incident warning', 'App checkout-api',
+  'App payments-worker', 'App catalog-api'];
+const placed = (mock, name) => rootFrame(mock, 3).findAll((n) => n.type === 'INSTANCE' && n.name === name);
+
+// A file built at the first Home, then updated once by each later commit given.
+async function fileFrom(...later) {
+  const mock = createMock();
+  assert.match((await run(mock, null, release('b485e46'))).message, /library created/);
+  for (const commit of later) assert.match((await run(mock, null, release(commit))).message, /updated/);
+  return mock;
+}
+
+// Line by line: a failing comparison of whole trees would print thousands of lines.
+function assertSameLayers(got, want) {
+  Object.keys(want).forEach((part) => {
+    const a = got[part];
+    const b = want[part];
+    const length = Math.max(a.length, b.length);
+    let at = 0;
+    while (at < length && a[at] === b[at]) at++;
+    assert(at === length, part + ' differs from a fresh build at line ' + at + ': ' +
+      a.slice(at, at + 3).join(' | ') + ' / ' + b.slice(at, at + 3).join(' | '));
+  });
+}
+
+async function assertCleaned(mock) {
+  const result = await run(mock);
+  assert.match(result.message, /updated/, result.message + result.errors.map((e) => String(e[0].stack || e[0])));
+  assert.strictEqual(result.errors.length, 0);
+  LEFTOVERS.forEach((name) => assert.strictEqual(placed(mock, name).length, 0, name + ' was left on Home'));
+  const old = rootFrame(mock, 1).findAll((n) => n.name === 'Numbers');
+  assert.strictEqual(old.length, 0, 'old metrics were left in the row variants');
+  assertSameLayers(fileLayers(mock), await freshLayers());
+  const writes = mock.state.writes;
+  assert.match((await run(mock)).message, /already up to date/);
+  assert.strictEqual(mock.state.writes, writes);
+}
+
+test('updating the first Home removes the layers it replaces', async () => {
+  await assertCleaned(await fileFrom());
+});
+
+test('a file that already holds replaced layers after a later update is cleaned', async () => {
+  const mock = await fileFrom('c49d7e3');
+  LEFTOVERS.forEach((name) => assert.strictEqual(placed(mock, name).length, 2, name + ' should be left over'));
+  await assertCleaned(mock);
+});
+
+test('a file updated by every committed version is cleaned', async () => {
+  await assertCleaned(await fileFrom('c49d7e3', '55831b4'));
+});
+
+test('replaced layers the maintainer deleted by hand stay deleted', async () => {
+  const mock = await fileFrom('c49d7e3');
+  // The row variants also kept their old metrics, beside the new ones.
+  assert(rootFrame(mock, 1).findOne((n) => n.name === 'Numbers'), 'old metrics should be left in a row variant');
+  const gone = LEFTOVERS.reduce((all, name) => all.concat(placed(mock, name)), []);
+  assert.strictEqual(gone.length, 12);
+  gone.forEach((n) => n.remove());
+  await assertCleaned(mock);
+});
+
+test('a replaced layer the maintainer edited is kept and reported', async () => {
+  const mock = await fileFrom('c49d7e3');
+  const banner = placed(mock, 'Incident danger')[0];
+  banner.findOne((n) => n.name === 'Message').characters = 'My wording';
+  const hidden = placed(mock, 'App catalog-api')[0];
+  hidden.visible = false;
+  const restyled = placed(mock, 'App checkout-api')[0];
+  restyled.paddingLeft = 99;
+  const metrics = rootFrame(mock, 1).findOne((n) => n.name === 'Numbers');
+  metrics.findOne((n) => n.name === 'Metric Value').characters = '7';
+  const result = await run(mock);
+  assert(!metrics.removed && metrics.findOne((n) => n.name === 'Metric Value').characters === '7');
+  assert(result.list('keep').some((l) => l.includes(metrics.parent.name + ' › Numbers: no longer in the source')));
+  assert(!banner.removed && !hidden.removed);
+  assert.strictEqual(banner.findOne((n) => n.name === 'Message').characters, 'My wording');
+  const keep = result.list('keep').join('\n');
+  const edits = ['Incident danger', 'App catalog-api', 'App checkout-api'];
+  assert(!restyled.removed && restyled.paddingLeft === 99);
+  edits.forEach((name) => {
+    assert.strictEqual(placed(mock, name).length, 1, name + ': only the edited layer stays');
+    assert(keep.includes(name + ': no longer in the source'), keep);
+  });
+  LEFTOVERS.filter((name) => !edits.includes(name))
+    .forEach((name) => assert.strictEqual(placed(mock, name).length, 0, name + ' was left on Home'));
 });
 
 (async () => {
